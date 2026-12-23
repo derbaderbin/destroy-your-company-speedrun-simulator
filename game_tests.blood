@@ -1,0 +1,198 @@
+namespace speedrun
+
+fn play_classic(mut g: Game) {
+    act(mut g, ACT_A)
+    tick(mut g, 40)
+    act(mut g, ACT_C)
+    tick(mut g, 40)
+    act(mut g, ACT_A)
+    tick(mut g, 40)
+    act(mut g, ACT_B)
+    tick(mut g, 8000)
+    act(mut g, ACT_A)
+}
+
+test "format_time pads minutes and millis" {
+    assert format_time(0) == "0:00.000"
+    assert format_time(122380) == "2:02.380"
+    assert format_time(61001) == "1:01.001"
+}
+
+test "timer starts with the run" {
+    let g = new_game(1, false, empty_save())
+    assert g.screen == SCR_TITLE
+    assert g.time_ms == 0
+    act(mut g, ACT_TUTORIAL)
+    assert g.screen == SCR_RUN
+    assert g.cat == CAT_TUTORIAL
+    tick(mut g, 250)
+    assert g.time_ms == 250
+}
+
+test "tutorial classic route ends on public callout" {
+    let g = new_game(2, false, empty_save())
+    act(mut g, ACT_TUTORIAL)
+    play_classic(mut g)
+    assert g.screen == SCR_RESULTS
+    assert g.ending == END_CALLOUT
+    assert g.finished
+    assert (g.flags & FLAG_FAKE) != 0u16
+    assert (g.flags & FLAG_UNDERCUT) != 0u16
+    assert (g.flags & FLAG_BONUS) != 0u16
+    assert (g.flags & FLAG_CALLOUT) != 0u16
+}
+
+test "ratio route is a distinct ending" {
+    let g = new_game(3, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_A)
+    act(mut g, ACT_C)
+    act(mut g, ACT_A)
+    act(mut g, ACT_B)
+    tick(mut g, 8000)
+    act(mut g, ACT_B)
+    assert g.ending == END_RATIO
+}
+
+test "silent delete skips the spiral" {
+    let g = new_game(4, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_A)
+    act(mut g, ACT_C)
+    act(mut g, ACT_B)
+    act(mut g, ACT_C)
+    assert g.ending == END_DELETE
+}
+
+test "demo mash then unplug" {
+    let g = new_game(5, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_C)
+    assert g.beat == BEAT_MASH
+    for _ in 0..MASH_NEED { act(mut g, ACT_SKILL) }
+    assert g.beat == BEAT_PRICE
+    act(mut g, ACT_C)
+    act(mut g, ACT_A)
+    act(mut g, ACT_B)
+    tick(mut g, 8000)
+    act(mut g, ACT_SKILL)
+    assert g.ending == END_DEMO
+}
+
+test "100 percent needs every scandal" {
+    let g = new_game(6, false, empty_save())
+    act(mut g, ACT_HUNDRED)
+    act(mut g, ACT_C)
+    for _ in 0..MASH_NEED { act(mut g, ACT_SKILL) }
+    act(mut g, ACT_C)
+    act(mut g, ACT_A)
+    act(mut g, ACT_B)
+    tick(mut g, 8000)
+    act(mut g, ACT_D)
+    assert g.ending == END_HUNDRED
+}
+
+test "100 percent without demo does not finish early" {
+    let g = new_game(7, false, empty_save())
+    act(mut g, ACT_HUNDRED)
+    play_classic(mut g)
+    assert g.screen == SCR_RUN
+    assert g.ending == END_NONE
+}
+
+test "reset clears the timer and keeps category" {
+    let g = new_game(8, false, empty_save())
+    act(mut g, ACT_ANY)
+    tick(mut g, 500)
+    act(mut g, ACT_A)
+    act(mut g, ACT_RESET)
+    assert g.screen == SCR_RUN
+    assert g.cat == CAT_ANY
+    assert g.time_ms == 0
+    assert g.beat == BEAT_LAUNCH
+    assert g.resets == 1
+}
+
+test "personal best only improves" {
+    let g = new_game(9, false, empty_save())
+    act(mut g, ACT_TUTORIAL)
+    play_classic(mut g)
+    let first = g.time_ms
+    assert g.new_pb
+    assert pb_of(g.save, CAT_TUTORIAL) == first
+    act(mut g, ACT_AGAIN)
+    tick(mut g, 5000)
+    play_classic(mut g)
+    assert !g.new_pb
+    assert pb_of(g.save, CAT_TUTORIAL) == first
+}
+
+test "gold split records the faster segment" {
+    let g = new_game(10, false, empty_save())
+    act(mut g, ACT_ANY)
+    tick(mut g, 300)
+    act(mut g, ACT_A)
+    let gold = g.save.gold[0]
+    assert gold == g.splits[0]
+    act(mut g, ACT_RESET)
+    tick(mut g, 50)
+    act(mut g, ACT_A)
+    assert g.save.gold[0] < gold
+}
+
+test "save round trip" {
+    let s = empty_save()
+    s.pb_any = 44000
+    s.mute = true
+    s.gold[2] = 1200
+    let parsed = parse_save(serialize_save(s))
+    assert parsed.pb_any == 44000
+    assert parsed.mute
+    assert parsed.gold[2] == 1200
+}
+
+test "result text is copyable and names the category" {
+    let g = new_game(11, false, empty_save())
+    act(mut g, ACT_TUTORIAL)
+    play_classic(mut g)
+    let t = result_text(g)
+    assert t.contains("Destroy your company Speedrun Simulator")
+    assert t.contains("Tutorial")
+    assert t.contains("Public Callout")
+    assert t.contains("2:02.380")
+}
+
+test "waitlist wastes time" {
+    let g = new_game(12, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_B)
+    assert g.beat == BEAT_LAUNCH
+    assert g.time_ms >= 4200
+}
+
+test "chargeback needs a bonus first" {
+    let g = new_game(13, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_A)
+    act(mut g, ACT_C)
+    act(mut g, ACT_C)
+    act(mut g, ACT_B)
+    tick(mut g, 8000)
+    act(mut g, ACT_D)
+    assert g.screen == SCR_RUN
+    act(mut g, ACT_A)
+    assert g.ending == END_CALLOUT
+}
+
+test "mute swallows sfx" {
+    let g = new_game(14, false, empty_save())
+    act(mut g, ACT_MUTE)
+    assert g.mute
+    act(mut g, ACT_ANY)
+    assert take_sfx(mut g) == SFX_NONE
+}
+
+test "reference time is 2:02.380" {
+    assert REF_MS == 122380
+    assert format_time(REF_MS) == "2:02.380"
+}

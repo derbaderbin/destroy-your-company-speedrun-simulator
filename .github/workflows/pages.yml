@@ -1,0 +1,51 @@
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Clang and wasm-ld
+        run: sudo apt-get update && sudo apt-get install -y clang lld
+      - name: Install Blood 0.0.21
+        run: |
+          curl -fsSL -o /tmp/SHA256SUMS.txt https://github.com/anomalyco/blood/releases/download/v0.0.21/SHA256SUMS.txt
+          curl -fsSL -o /tmp/blood-0.0.21-linux-x86_64.tar.gz https://github.com/anomalyco/blood/releases/download/v0.0.21/blood-0.0.21-linux-x86_64.tar.gz
+          cd /tmp
+          grep "  blood-0.0.21-linux-x86_64.tar.gz$" SHA256SUMS.txt > archive.sha256
+          sha256sum -c archive.sha256
+          curl -fsSL -o /tmp/install.sh https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh
+          sh /tmp/install.sh --version 0.0.21 --archive /tmp/blood-0.0.21-linux-x86_64.tar.gz --checksums /tmp/SHA256SUMS.txt
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: Check, test, lint, build
+        run: |
+          export PATH="$HOME/.blood/bin:$PATH"
+          blood --version
+          python3 scripts/make_og.py
+          sh scripts/build.sh
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
