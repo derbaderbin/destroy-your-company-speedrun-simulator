@@ -38,6 +38,7 @@ canvas#game {
   color: var(--muted);
   font-size: 12px;
 }
+.status[hidden] { display: none; }
 .note {
   width: min(100%, 720px);
   padding: 0 12px;

@@ -48,7 +48,7 @@ pub fn glyph_row(ch: u8, row: u64) -> u8 {
         73u8 => row_of([31u8,4u8,4u8,4u8,4u8,4u8,31u8], row)
         74u8 => row_of([7u8,2u8,2u8,2u8,2u8,18u8,12u8], row)
         75u8 => row_of([17u8,18u8,20u8,24u8,20u8,18u8,17u8], row)
-        76u8 => row_of([24u8,24u8,24u8,24u8,24u8,24u8,31u8], row)
+        76u8 => row_of([16u8,16u8,16u8,16u8,16u8,16u8,31u8], row)
         77u8 => row_of([17u8,27u8,21u8,21u8,17u8,17u8,17u8], row)
         78u8 => row_of([17u8,25u8,21u8,19u8,17u8,17u8,17u8], row)
         79u8 => row_of([14u8,17u8,17u8,17u8,17u8,17u8,14u8], row)

@@ -3,7 +3,7 @@
   const canvas = document.getElementById("game");
   const statusEl = document.getElementById("status");
   const ctx = canvas.getContext("2d", { alpha: false });
-  const SAVE_KEY = "dycss-save-v1";
+  const SAVE_KEY = "dycss-save-v2";
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let exp = null;
@@ -14,30 +14,36 @@
   let last = 0;
   let audioCtx = null;
   let running = true;
+  let dpr = 1;
+  let logicalW = 390;
+  let logicalH = 780;
 
-  function setStatus(t) { statusEl.textContent = t; }
+  function setStatus(t) {
+    statusEl.textContent = t;
+    statusEl.hidden = !t;
+  }
+
+  function pixelRatio() {
+    const raw = window.devicePixelRatio || 1;
+    const n = Math.max(1, Math.min(3, Math.round(raw)));
+    return n;
+  }
 
   function logicalSize() {
     const portrait = window.innerHeight >= window.innerWidth;
     if (portrait) {
-      const w = Math.max(320, Math.min(390, window.innerWidth));
-      const h = Math.max(640, Math.min(780, window.innerHeight));
+      const w = Math.max(320, Math.min(430, window.innerWidth));
+      const h = Math.max(640, Math.min(860, window.innerHeight));
       return { w, h };
     }
-    return { w: 960, h: 540 };
+    const w = Math.max(800, Math.min(1100, window.innerWidth));
+    const h = Math.max(640, Math.min(760, window.innerHeight - 8));
+    return { w, h };
   }
 
   function fitCanvas() {
-    const w = canvas.width;
-    const h = canvas.height;
-    const maxW = Math.max(160, window.innerWidth);
-    const maxH = Math.max(160, window.innerHeight);
-    let scale = Math.min(maxW / w, maxH / h);
-    if (scale >= 1) scale = Math.floor(scale);
-    else scale = Math.floor(scale * 100) / 100;
-    if (Math.abs(scale - 1) < 0.02) scale = 1;
-    canvas.style.width = Math.max(1, Math.round(w * scale)) + "px";
-    canvas.style.height = Math.max(1, Math.round(h * scale)) + "px";
+    canvas.style.width = logicalW + "px";
+    canvas.style.height = logicalH + "px";
   }
 
   function ensureFb() {
@@ -67,7 +73,7 @@
   }
 
   function persist() {
-    try { localStorage.setItem(SAVE_KEY, readText(exp.game_save_copy, 2048)); } catch (_) {}
+    try { localStorage.setItem(SAVE_KEY, readText(exp.game_save_copy, 4096)); } catch (_) {}
   }
 
   function loadSave() {
@@ -173,34 +179,40 @@
     last = now;
     exp.game_tick(handle, dt >>> 0);
     playSfx();
-    persist();
     blit();
     requestAnimationFrame(frame);
   }
 
-  async function boot() {
+  function bootSize() {
+    dpr = pixelRatio();
     const size = logicalSize();
+    logicalW = size.w;
+    logicalH = size.h;
+    return { w: size.w * dpr, h: size.h * dpr };
+  }
+
+  async function boot() {
+    const size = bootSize();
     const res = await fetch("./game.wasm");
     if (!res.ok) throw new Error("wasm missing");
     const bytes = await res.arrayBuffer();
     const { instance } = await WebAssembly.instantiate(bytes, {});
     exp = instance.exports;
     if (exp.__wasm_call_ctors) exp.__wasm_call_ctors();
-    handle = exp.game_init(size.w, size.h, reduced ? 1 : 0, (Date.now() & 0xffffffff) >>> 0, 0);
+    handle = exp.game_init(size.w, size.h, reduced ? 1 : 0, (Date.now() & 0xffffffff) >>> 0, dpr);
     loadSave();
     ensureFb();
     blit();
-    setStatus("Blood wasm ready. Tap a category.");
+    setStatus("");
     canvas.addEventListener("pointerdown", function (ev) { onPointer(1, ev); });
     canvas.addEventListener("pointerup", function (ev) { onPointer(2, ev); });
     canvas.addEventListener("pointermove", function (ev) { if (ev.buttons) onPointer(0, ev); });
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", function () {
-      const s = logicalSize();
-      exp.game_resize(handle, s.w, s.h);
+      const s = bootSize();
+      exp.game_resize(handle, s.w, s.h, dpr);
       ensureFb();
       blit();
-      fitCanvas();
     });
     canvas.focus();
     requestAnimationFrame(frame);

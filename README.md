@@ -2,7 +2,7 @@
 
 A parody browser game written in [Blood](https://github.com/anomalyco/blood) 0.0.21.
 
-You are the founder of **Helikey**, a fictional AI reseller. The run starts at a hyped launch and ends when the company collapses. Categories are Tutorial, Any%, and 100%. The live timer, splits, golds, and personal bests follow speedrun rules. A public reference time of **2:02.380** sits on the title screen.
+You are the founder of **Helikey**, a fictional AI reseller. The run starts at a hyped launch and ends when the company collapses. Categories are Tutorial, Any%, and 100%. The live timer, splits, golds, medals, and personal bests follow speedrun rules. The real-world gap is labeled **Real life: 2h 02m 38s**. Beating that clock is automatic; the medals and personal bests are the race.
 
 This is a parody. It is not affiliated with anyone mentioned in the short Inspired by note. Everything in the game is made up.
 

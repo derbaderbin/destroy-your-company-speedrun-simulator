@@ -2,7 +2,8 @@
 /// All names below are fictional. The real incident is only on the About screen.
 namespace speedrun
 
-pub const REF_MS: u64 = 122380
+/// Real-world gap: 2 hours, 2 minutes, 38 seconds.
+pub const REF_MS: u64 = 7358000
 pub const CAT_ANY: u8 = 0u8
 pub const CAT_HUNDRED: u8 = 1u8
 pub const CAT_TUTORIAL: u8 = 2u8
@@ -12,13 +13,20 @@ pub const SCR_RUN: u8 = 1u8
 pub const SCR_RESULTS: u8 = 2u8
 pub const SCR_ABOUT: u8 = 3u8
 
-pub const BEAT_LAUNCH: u8 = 0u8
-pub const BEAT_PRICE: u8 = 1u8
-pub const BEAT_BONUS: u8 = 2u8
-pub const BEAT_CALLOUT: u8 = 3u8
-pub const BEAT_SPIRAL: u8 = 4u8
-pub const BEAT_MASH: u8 = 5u8
-pub const BEAT_SLAM: u8 = 6u8
+pub const PH_PITCH: u8 = 0u8
+pub const PH_WORDS: u8 = 1u8
+pub const PH_LAUNCH: u8 = 2u8
+pub const PH_PRICE: u8 = 3u8
+pub const PH_SLAM: u8 = 4u8
+pub const PH_FLOOD: u8 = 5u8
+pub const PH_BONUS: u8 = 6u8
+pub const PH_EVENT: u8 = 7u8
+pub const PH_HEAT: u8 = 8u8
+pub const PH_CALLOUT: u8 = 9u8
+pub const PH_SPIRAL: u8 = 10u8
+pub const PH_SCANDAL: u8 = 11u8
+pub const PH_STATUS: u8 = 12u8
+pub const PH_MASH: u8 = 13u8
 
 pub const END_NONE: u8 = 0u8
 pub const END_CALLOUT: u8 = 1u8
@@ -28,7 +36,7 @@ pub const END_DEMO: u8 = 4u8
 pub const END_STREAM: u8 = 5u8
 pub const END_DELETE: u8 = 6u8
 pub const END_HUNDRED: u8 = 7u8
-pub const END_SAFE: u8 = 8u8
+pub const END_STATUS: u8 = 8u8
 
 pub const FLAG_FAKE: u16 = 1u16
 pub const FLAG_UNDERCUT: u16 = 2u16
@@ -39,6 +47,8 @@ pub const FLAG_CHARGE: u16 = 32u16
 pub const FLAG_STREAM: u16 = 64u16
 pub const FLAG_DELETE: u16 = 128u16
 pub const FLAG_RATIO: u16 = 256u16
+pub const FLAG_STATUS: u16 = 512u16
+pub const FLAG_SKIP: u16 = 1024u16
 
 pub const ACT_ANY: u8 = 1u8
 pub const ACT_HUNDRED: u8 = 2u8
@@ -54,6 +64,12 @@ pub const ACT_B: u8 = 11u8
 pub const ACT_C: u8 = 12u8
 pub const ACT_D: u8 = 13u8
 pub const ACT_SKILL: u8 = 20u8
+pub const ACT_W0: u8 = 30u8
+pub const ACT_W1: u8 = 31u8
+pub const ACT_W2: u8 = 32u8
+pub const ACT_W3: u8 = 33u8
+pub const ACT_W4: u8 = 34u8
+pub const ACT_W5: u8 = 35u8
 
 pub const SFX_NONE: u8 = 0u8
 pub const SFX_CLICK: u8 = 1u8
@@ -63,17 +79,17 @@ pub const SFX_SPLIT: u8 = 4u8
 pub const SFX_END: u8 = 5u8
 pub const SFX_TICK: u8 = 6u8
 
-pub const SPLIT_N: u64 = 6u64
-pub const MASH_NEED: u64 = 14u64
-pub const MASH_MS: u64 = 5200u64
-pub const CALLOUT_WAIT_MS: u64 = 7800u64
-pub const SAFE_MS: u64 = 90000u64
+pub const SPLIT_N: u64 = 8u64
+pub const GOLD_N: u64 = 24u64
+pub const WORD_N: u64 = 6u64
+pub const MASH_NEED: u64 = 18u64
+pub const CATCH_NEED: u64 = 5u64
 
 pub struct Save {
     pb_any: u64
     pb_hundred: u64
     pb_tutorial: u64
-    gold: [u64; 18]
+    gold: [u64; 24]
     mute: bool
     runs: u64
 }
@@ -81,15 +97,23 @@ pub struct Save {
 pub struct Game {
     screen: u8
     cat: u8
-    beat: u8
+    phase: u8
     ending: u8
     flags: u16
     time_ms: u64
-    beat_ms: u64
+    phase_ms: u64
     skill_ms: u64
+    cash: i32
+    hype: i32
+    trust: i32
+    users: i32
+    heat: i32
     mash: u64
+    catch_n: u64
+    word_i: u64
     needle: u64
-    splits: [u64; 6]
+    event_id: u8
+    splits: [u64; 8]
     split_i: u64
     actions: u64
     resets: u64
@@ -100,9 +124,13 @@ pub struct Game {
     commentary: u8
     save: Save
     seed: u64
+    rng: u64
     last_sfx: u8
     copied: bool
-    hover: u8
+    shake: u64
+    flash: u64
+    armed: bool
+    binder_demo: bool
 }
 
 pub fn empty_save() -> Save {
@@ -110,7 +138,7 @@ pub fn empty_save() -> Save {
         pb_any: 0
         pb_hundred: 0
         pb_tutorial: 0
-        gold: [0u64; 18]
+        gold: [0u64; 24]
         mute: false
         runs: 0
     }
@@ -120,15 +148,23 @@ pub fn new_game(seed: u64, reduced: bool, move save: Save) -> Game {
     Game {
         screen: SCR_TITLE
         cat: CAT_ANY
-        beat: BEAT_LAUNCH
+        phase: PH_PITCH
         ending: END_NONE
         flags: 0u16
         time_ms: 0
-        beat_ms: 0
+        phase_ms: 0
         skill_ms: 0
+        cash: 80
+        hype: 20
+        trust: 70
+        users: 12
+        heat: 4
         mash: 0
+        catch_n: 0
+        word_i: 0
         needle: 0
-        splits: [0u64; 6]
+        event_id: 0u8
+        splits: [0u64; 8]
         split_i: 0
         actions: 0
         resets: 0
@@ -137,11 +173,15 @@ pub fn new_game(seed: u64, reduced: bool, move save: Save) -> Game {
         mute: save.mute
         reduced: reduced
         commentary: 0u8
-        save: save
+        save: move save
         seed: seed
+        rng: seed | 1u64
         last_sfx: SFX_NONE
         copied: false
-        hover: 0u8
+        shake: 0
+        flash: 0
+        armed: true
+        binder_demo: false
     }
 }
 
@@ -162,19 +202,55 @@ pub fn ending_name(e: u8) -> str {
         5u8 => "Founder Stream Meltdown"
         6u8 => "Silent Delete"
         7u8 => "100% Collapse"
-        8u8 => "Still Operational"
+        8u8 => "Status Page Funeral"
         _ => "No ending"
+    }
+}
+
+pub fn ending_blurb(e: u8) -> str {
+    match e {
+        1u8 => "The lab replied in public. You froze. The feed did the rest."
+        2u8 => "You argued in the replies. The ratio became the product."
+        3u8 => "The bonus cleared. Then every card did too, backwards."
+        4u8 => "The demo was a wrapper. Someone unplugged the wrapper."
+        5u8 => "You went live to clarify. The VOD is the collapse."
+        6u8 => "You deleted the post. The screenshots had already shipped."
+        7u8 => "Every scandal, one run. The binder is full. The office is not."
+        8u8 => "The status page stayed green until it didn't. Then it stayed gone."
+        _ => "The company is still technically a company."
     }
 }
 
 pub fn split_name(i: u64) -> str {
     match i {
-        0u64 => "Launch"
-        1u64 => "Undercut"
-        2u64 => "Bonus"
-        3u64 => "Callout"
-        4u64 => "Spiral"
+        0u64 => "Pitch"
+        1u64 => "Launch"
+        2u64 => "Price"
+        3u64 => "Flood"
+        4u64 => "Bonus"
+        5u64 => "Heat"
+        6u64 => "Callout"
         _ => "Collapse"
+    }
+}
+
+pub fn phase_name(p: u8) -> str {
+    match p {
+        PH_PITCH => "PITCH DECK"
+        PH_WORDS => "HYPE WORDS"
+        PH_LAUNCH => "LAUNCH POST"
+        PH_PRICE => "PRICE WAR"
+        PH_SLAM => "SLAM THE PRICE"
+        PH_FLOOD => "SIGNUP FLOOD"
+        PH_BONUS => "TOP-UP THEATRE"
+        PH_EVENT => "INCOMING"
+        PH_HEAT => "LAB HEAT"
+        PH_CALLOUT => "PUBLIC CALLOUT"
+        PH_SPIRAL => "DAMAGE CONTROL"
+        PH_SCANDAL => "SCANDAL BINDER"
+        PH_STATUS => "STATUS PAGE"
+        PH_MASH => "FAKE DEMO"
+        _ => "RUN"
     }
 }
 
@@ -196,7 +272,7 @@ priv fn set_pb(mut s: Save, cat: u8, ms: u64) -> Save {
 }
 
 priv fn gold_index(cat: u8, split: u64) -> u64 {
-    cat.to_u64() * 6u64 + split
+    cat.to_u64() * SPLIT_N + split
 }
 
 pub fn format_time(ms: u64) -> str {
@@ -216,9 +292,31 @@ pub fn format_time(ms: u64) -> str {
     out
 }
 
+pub fn format_hms(ms: u64) -> str {
+    let total_s = ms / 1000u64
+    let h = total_s / 3600u64
+    let m = (total_s / 60u64) % 60u64
+    let s = total_s % 60u64
+    let out = ""
+    std.text.push_u64(mut out, h)
+    out.push("h ")
+    if m < 10u64 { out.push("0") }
+    std.text.push_u64(mut out, m)
+    out.push("m ")
+    if s < 10u64 { out.push("0") }
+    std.text.push_u64(mut out, s)
+    out.push("s")
+    out
+}
+
+pub fn real_life_label() -> str {
+    "Real life: 2h 02m 38s"
+}
+
 pub fn format_delta(now: u64, gold: u64) -> str {
-    if gold == 0u64 { return "" }
-    if now <= gold {
+    if gold == 0u64 { return "-" }
+    if now == gold { return "GOLD" }
+    if now < gold {
         let d = gold - now
         let out = "-"
         out.push(format_time(d))
@@ -230,8 +328,64 @@ pub fn format_delta(now: u64, gold: u64) -> str {
     out
 }
 
+pub fn medal_gold(cat: u8) -> u64 {
+    match cat {
+        1u8 => 210000u64
+        2u8 => 75000u64
+        _ => 120000u64
+    }
+}
+
+pub fn medal_silver(cat: u8) -> u64 {
+    match cat {
+        1u8 => 280000u64
+        2u8 => 100000u64
+        _ => 165000u64
+    }
+}
+
+pub fn medal_bronze(cat: u8) -> u64 {
+    match cat {
+        1u8 => 360000u64
+        2u8 => 140000u64
+        _ => 230000u64
+    }
+}
+
+pub fn medal_name(g: Game) -> str {
+    if !g.finished { return "" }
+    if g.time_ms <= medal_gold(g.cat) { return "GOLD MEDAL" }
+    if g.time_ms <= medal_silver(g.cat) { return "SILVER MEDAL" }
+    if g.time_ms <= medal_bronze(g.cat) { return "BRONZE MEDAL" }
+    "NO MEDAL"
+}
+
+pub fn wr_time(cat: u8) -> u64 {
+    match cat {
+        1u8 => 188000u64
+        2u8 => 62000u64
+        _ => 98000u64
+    }
+}
+
 priv fn chirp(mut g: Game, sfx: u8) {
     if !g.mute { g.last_sfx = sfx }
+}
+
+priv fn bump(mut g: Game) {
+    g.shake = 180
+    g.flash = 120
+}
+
+priv fn clamp_stat(v: i32) -> i32 {
+    if v < 0 { 0 } else if v > 100 { 100 } else { v }
+}
+
+priv fn add_stat(v: i32, d: i32) -> i32 { clamp_stat(v + d) }
+
+priv fn next_rng(mut g: Game) -> u64 {
+    g.rng = g.rng.wrapping_mul(6364136223846793005).wrapping_add(1)
+    g.rng
 }
 
 priv fn mark_split(mut g: Game) {
@@ -250,24 +404,28 @@ priv fn mark_split(mut g: Game) {
     g.split_i += 1u64
 }
 
-priv fn has_flag(g: Game, bit: u16) -> bool {
-    (g.flags & bit) != 0u16
-}
+priv fn has_flag(g: Game, bit: u16) -> bool { (g.flags & bit) != 0u16 }
 
-priv fn add_flag(mut g: Game, bit: u16) {
-    g.flags = g.flags | bit
-}
+priv fn add_flag(mut g: Game, bit: u16) { g.flags = g.flags | bit }
 
 priv fn hundred_ready(g: Game) -> bool {
-    let need = FLAG_FAKE | FLAG_UNDERCUT | FLAG_BONUS | FLAG_CALLOUT | FLAG_DEMO | FLAG_CHARGE
+    let need = FLAG_FAKE | FLAG_UNDERCUT | FLAG_BONUS | FLAG_CALLOUT | FLAG_DEMO | FLAG_CHARGE | FLAG_STATUS
     (g.flags & need) == need
+}
+
+priv fn go_phase(mut g: Game, phase: u8) {
+    g.phase = phase
+    g.phase_ms = 0
+    g.skill_ms = 0
+    g.mash = 0
+    g.catch_n = 0
+    g.word_i = 0
 }
 
 priv fn finish(mut g: Game, ending: u8) {
     g.ending = ending
     g.finished = true
     g.screen = SCR_RESULTS
-    g.beat = BEAT_SPIRAL
     if g.split_i < SPLIT_N {
         while g.split_i < SPLIT_N {
             g.splits[g.split_i] = g.time_ms
@@ -276,8 +434,7 @@ priv fn finish(mut g: Game, ending: u8) {
     }
     g.save.runs += 1u64
     let pb = pb_of(g.save, g.cat)
-    let counts = ending != END_SAFE
-    if counts && (pb == 0u64 || g.time_ms < pb) {
+    if pb == 0u64 || g.time_ms < pb {
         g.save = set_pb(mut g.save, g.cat, g.time_ms)
         g.new_pb = true
         chirp(mut g, SFX_GOLD)
@@ -286,27 +443,30 @@ priv fn finish(mut g: Game, ending: u8) {
         chirp(mut g, SFX_END)
     }
     g.commentary = 8u8
+    bump(mut g)
 }
 
-priv fn go_beat(mut g: Game, beat: u8) {
-    g.beat = beat
-    g.beat_ms = 0
-    g.skill_ms = 0
-    g.mash = 0
+priv fn dwell(g: Game) -> u64 {
+    if g.cat == CAT_TUTORIAL { 6000u64 } else if g.cat == CAT_HUNDRED { 12000u64 } else { 10000u64 }
+}
+
+priv fn heat_wait(g: Game) -> u64 {
+    if g.cat == CAT_TUTORIAL { 36000u64 } else if g.cat == CAT_HUNDRED { 100000u64 } else { 90000u64 }
 }
 
 pub fn start_run(mut g: Game, cat: u8) {
     let save = g.save.clone()
     let mute = g.mute
     let reduced = g.reduced
-    let seed = g.seed
+    let seed = g.seed.wrapping_add(g.save.runs + 1u64)
     let resets = g.resets
     g = new_game(seed, reduced, move save)
     g.mute = mute
     g.resets = resets
     g.screen = SCR_RUN
     g.cat = cat
-    g.beat = BEAT_LAUNCH
+    g.phase = PH_PITCH
+    g.event_id = (next_rng(mut g) % 3u64).to_u8()
     g.commentary = 3u8
     chirp(mut g, SFX_CLICK)
 }
@@ -319,74 +479,188 @@ pub fn reset_run(mut g: Game) {
     g.commentary = 4u8
 }
 
-priv fn after_launch(mut g: Game, demo: bool) {
-    add_flag(mut g, FLAG_FAKE)
-    if demo {
-        add_flag(mut g, FLAG_DEMO)
-        go_beat(mut g, BEAT_MASH)
-        g.commentary = 5u8
-    } else {
-        mark_split(mut g)
-        go_beat(mut g, BEAT_PRICE)
-        g.commentary = 6u8
+pub fn word_at(i: u64) -> str {
+    match i {
+        0u64 => "LIVE"
+        1u64 => "PREPAID"
+        2u64 => "FRONTIER"
+        3u64 => "UNLIMITED"
+        4u64 => "INVITE"
+        _ => "KEY"
     }
 }
 
-priv fn after_price(mut g: Game, undercut: bool) {
-    if undercut { add_flag(mut g, FLAG_UNDERCUT) }
-    mark_split(mut g)
-    go_beat(mut g, BEAT_BONUS)
+pub fn word_need(i: u64) -> u64 {
+    match i {
+        0u64 => 2u64
+        1u64 => 0u64
+        2u64 => 5u64
+        3u64 => 1u64
+        _ => 3u64
+    }
 }
 
-priv fn after_bonus(mut g: Game, bonus: bool) {
-    if bonus { add_flag(mut g, FLAG_BONUS) }
-    mark_split(mut g)
-    go_beat(mut g, BEAT_CALLOUT)
-    g.commentary = 7u8
+pub fn tick(mut g: Game, dt_ms: u64) {
+    if g.shake > dt_ms { g.shake -= dt_ms } else { g.shake = 0 }
+    if g.flash > dt_ms { g.flash -= dt_ms } else { g.flash = 0 }
+    if g.screen != SCR_RUN || g.finished { return }
+    g.time_ms += dt_ms
+    g.phase_ms += dt_ms
+    g.skill_ms += dt_ms
+    g.needle = (g.time_ms / 6u64) % 200u64
+    if !slam_hit(g) { g.armed = true }
+    if g.phase == PH_BONUS && g.phase_ms < 1u64 {
+        // bonus waits for a choice; the flood split already landed
+    }
+    if g.phase == PH_LAUNCH && g.phase_ms >= dwell(g) {
+        mark_split(mut g)
+        go_phase(mut g, PH_PRICE)
+        g.commentary = 6u8
+    }
+    if g.phase == PH_MASH && g.skill_ms >= 9000u64 && g.mash < mash_need(g) {
+        chirp(mut g, SFX_BAD)
+        g.commentary = 11u8
+        g.skill_ms = 0
+        g.mash = 0
+        g.time_ms += 1200u64
+        g.trust = add_stat(g.trust, 0 - 6)
+        bump(mut g)
+    }
+    if g.phase == PH_FLOOD && g.phase_ms >= 12000u64 && g.catch_n >= catch_need(g) {
+        after_flood(mut g)
+    }
+    if g.phase == PH_FLOOD && g.skill_ms >= 16000u64 && g.catch_n < catch_need(g) {
+        chirp(mut g, SFX_BAD)
+        g.commentary = 21u8
+        g.skill_ms = 0
+        g.time_ms += 1500u64
+        g.users = add_stat(g.users, 0 - 8)
+        bump(mut g)
+    }
+    if g.phase == PH_HEAT && g.phase_ms >= heat_wait(g) {
+        arrive_callout(mut g)
+    }
+    if g.phase == PH_STATUS && g.skill_ms >= 18000u64 && g.catch_n < 4u64 {
+        add_flag(mut g, FLAG_STATUS)
+        g.commentary = 22u8
+        finish_or_continue_status(mut g)
+    }
+    if g.cash <= 0 || g.trust <= 0 {
+        if g.phase == PH_SPIRAL || g.phase == PH_CALLOUT {
+            finish(mut g, END_CALLOUT)
+        }
+    }
+}
+
+priv fn mash_need(g: Game) -> u64 {
+    if g.cat == CAT_TUTORIAL { 10u64 } else { MASH_NEED }
+}
+
+priv fn catch_need(g: Game) -> u64 {
+    if g.cat == CAT_TUTORIAL { 3u64 } else { CATCH_NEED }
 }
 
 priv fn arrive_callout(mut g: Game) {
     add_flag(mut g, FLAG_CALLOUT)
     mark_split(mut g)
-    go_beat(mut g, BEAT_SPIRAL)
+    g.heat = add_stat(g.heat, 40)
+    g.trust = add_stat(g.trust, 0 - 25)
+    g.hype = add_stat(g.hype, 0 - 10)
+    go_phase(mut g, PH_CALLOUT)
     g.commentary = 9u8
+    bump(mut g)
+}
+
+priv fn finish_or_continue_status(mut g: Game) {
+    if g.cat == CAT_HUNDRED {
+        go_phase(mut g, PH_HEAT)
+        g.commentary = 7u8
+    } else if g.trust < 25 {
+        finish(mut g, END_STATUS)
+    } else {
+        go_phase(mut g, PH_HEAT)
+        g.commentary = 7u8
+    }
+}
+
+priv fn after_pitch(mut g: Game, risky: bool) {
+    add_flag(mut g, FLAG_FAKE)
+    if risky {
+        add_flag(mut g, FLAG_SKIP)
+        g.hype = add_stat(g.hype, 25)
+        g.trust = add_stat(g.trust, 0 - 12)
+        g.heat = add_stat(g.heat, 10)
+        mark_split(mut g)
+        go_phase(mut g, PH_LAUNCH)
+        g.commentary = 23u8
+    } else {
+        go_phase(mut g, PH_WORDS)
+        g.commentary = 24u8
+    }
+}
+
+priv fn after_words(mut g: Game) {
+    mark_split(mut g)
+    g.hype = add_stat(g.hype, 30)
+    g.users = add_stat(g.users, 18)
+    go_phase(mut g, PH_LAUNCH)
+    g.commentary = 6u8
+}
+
+priv fn after_price(mut g: Game, undercut: bool) {
+    if undercut {
+        add_flag(mut g, FLAG_UNDERCUT)
+        g.cash = add_stat(g.cash, 0 - 10)
+        g.users = add_stat(g.users, 20)
+        g.hype = add_stat(g.hype, 12)
+    } else {
+        g.time_ms += 4000u64
+        g.cash = add_stat(g.cash, 6)
+    }
+    mark_split(mut g)
+    go_phase(mut g, PH_FLOOD)
+    g.commentary = 25u8
+}
+
+priv fn after_flood(mut g: Game) {
+    mark_split(mut g)
+    g.users = add_stat(g.users, 22)
+    g.cash = add_stat(g.cash, 14)
+    go_phase(mut g, PH_BONUS)
+    g.commentary = 25u8
+}
+
+priv fn after_bonus(mut g: Game, bonus: bool) {
+    if bonus {
+        add_flag(mut g, FLAG_BONUS)
+        g.cash = add_stat(g.cash, 18)
+        g.hype = add_stat(g.hype, 10)
+        g.trust = add_stat(g.trust, 0 - 6)
+    } else {
+        g.time_ms += 3500u64
+    }
+    mark_split(mut g)
+    go_phase(mut g, PH_EVENT)
+    g.commentary = 26u8
+}
+
+priv fn after_event(mut g: Game) {
+    g.heat = add_stat(g.heat, 16)
+    go_phase(mut g, PH_STATUS)
+    g.commentary = 27u8
 }
 
 priv fn maybe_hundred(mut g: Game, fallback: u8) {
-    if g.cat == CAT_HUNDRED && hundred_ready(g) {
-        finish(mut g, END_HUNDRED)
-    } else if g.cat == CAT_HUNDRED {
-        g.commentary = 10u8
-        go_beat(mut g, BEAT_SPIRAL)
+    mark_split(mut g)
+    if g.cat == CAT_HUNDRED {
+        if hundred_ready(g) { finish(mut g, END_HUNDRED) }
+        else {
+            g.commentary = 10u8
+            go_phase(mut g, PH_SCANDAL)
+        }
     } else {
         finish(mut g, fallback)
     }
-}
-
-pub fn tick(mut g: Game, dt_ms: u64) {
-    if g.screen != SCR_RUN || g.finished { return }
-    let dt = dt_ms
-    g.time_ms += dt
-    g.beat_ms += dt
-    g.skill_ms += dt
-    g.needle = (g.time_ms / 7u64) % 200u64
-    if g.beat == BEAT_MASH && g.skill_ms >= MASH_MS && g.mash < MASH_NEED {
-        chirp(mut g, SFX_BAD)
-        g.commentary = 11u8
-        g.skill_ms = 0
-        g.mash = 0
-        g.time_ms += 900u64
-    }
-    if g.beat == BEAT_CALLOUT && g.beat_ms >= CALLOUT_WAIT_MS {
-        arrive_callout(mut g)
-    }
-    if g.cat != CAT_TUTORIAL && g.time_ms >= SAFE_MS && g.beat == BEAT_LAUNCH && g.actions == 0u64 {
-        // idle on launch too long is still a run; no auto-fail
-    }
-}
-
-priv fn slam_hit(g: Game) -> bool {
-    g.needle >= 78u64 && g.needle <= 122u64
 }
 
 pub fn act(mut g: Game, action: u8) {
@@ -437,28 +711,57 @@ priv fn run_act(mut g: Game, action: u8) {
     if action == ACT_MUTE { toggle_mute(mut g); return }
     if action == ACT_BACK { g.screen = SCR_TITLE; chirp(mut g, SFX_CLICK); return }
     g.actions += 1u64
-    match g.beat {
-        BEAT_LAUNCH => launch_act(mut g, action)
-        BEAT_MASH => mash_act(mut g, action)
-        BEAT_PRICE => price_act(mut g, action)
-        BEAT_SLAM => slam_act(mut g, action)
-        BEAT_BONUS => bonus_act(mut g, action)
-        BEAT_CALLOUT => callout_act(mut g, action)
-        BEAT_SPIRAL => spiral_act(mut g, action)
+    match g.phase {
+        PH_PITCH => pitch_act(mut g, action)
+        PH_WORDS => words_act(mut g, action)
+        PH_LAUNCH => ()
+        PH_PRICE => price_act(mut g, action)
+        PH_SLAM => slam_act(mut g, action)
+        PH_FLOOD => flood_act(mut g, action)
+        PH_BONUS => bonus_act(mut g, action)
+        PH_EVENT => event_act(mut g, action)
+        PH_HEAT => heat_act(mut g, action)
+        PH_CALLOUT => callout_act(mut g, action)
+        PH_SPIRAL => spiral_act(mut g, action)
+        PH_SCANDAL => scandal_act(mut g, action)
+        PH_STATUS => status_act(mut g, action)
+        PH_MASH => mash_act(mut g, action)
         _ => ()
     }
 }
 
-priv fn launch_act(mut g: Game, action: u8) {
+priv fn pitch_act(mut g: Game, action: u8) {
     match action {
-        ACT_A => after_launch(mut g, false)
+        ACT_A => after_pitch(mut g, false)
         ACT_B => {
-            g.time_ms += 4200u64
+            g.time_ms += 5000u64
+            g.trust = add_stat(g.trust, 8)
+            g.hype = add_stat(g.hype, 0 - 6)
             g.commentary = 12u8
             chirp(mut g, SFX_BAD)
         }
-        ACT_C => after_launch(mut g, true)
+        ACT_C => {
+            add_flag(mut g, FLAG_DEMO)
+            go_phase(mut g, PH_MASH)
+            g.commentary = 5u8
+        }
+        ACT_D => after_pitch(mut g, true)
         _ => ()
+    }
+}
+
+priv fn words_act(mut g: Game, action: u8) {
+    if action < ACT_W0 || action > ACT_W5 { return }
+    let pick = (action - ACT_W0).to_u64()
+    if pick == word_need(g.word_i) {
+        g.word_i += 1u64
+        chirp(mut g, SFX_TICK)
+        if g.word_i >= 5u64 { after_words(mut g) }
+    } else {
+        chirp(mut g, SFX_BAD)
+        g.time_ms += 800u64
+        g.commentary = 28u8
+        bump(mut g)
     }
 }
 
@@ -466,42 +769,75 @@ priv fn mash_act(mut g: Game, action: u8) {
     if action != ACT_SKILL && action != ACT_A { return }
     g.mash += 1u64
     chirp(mut g, SFX_TICK)
-    if g.mash >= MASH_NEED {
-        mark_split(mut g)
-        go_beat(mut g, BEAT_PRICE)
-        g.commentary = 13u8
+    if g.mash >= mash_need(g) {
+        add_flag(mut g, FLAG_FAKE)
+        add_flag(mut g, FLAG_DEMO)
+        g.hype = add_stat(g.hype, 28)
+        if g.binder_demo {
+            g.binder_demo = false
+            go_phase(mut g, PH_SCANDAL)
+            g.commentary = 13u8
+        } else {
+            mark_split(mut g)
+            go_phase(mut g, PH_PRICE)
+            g.commentary = 13u8
+        }
     }
 }
 
 priv fn price_act(mut g: Game, action: u8) {
     match action {
-        ACT_A => {
-            go_beat(mut g, BEAT_SLAM)
-            g.commentary = 14u8
-        }
-        ACT_B => {
-            g.time_ms += 3600u64
-            after_price(mut g, false)
-            g.commentary = 15u8
-        }
+        ACT_A => { go_phase(mut g, PH_SLAM); g.commentary = 14u8 }
+        ACT_B => after_price(mut g, false)
         ACT_C => {
-            add_flag(mut g, FLAG_UNDERCUT)
-            g.time_ms += 800u64
+            let roll = next_rng(mut g) % 5u64
+            if roll == 0u64 {
+                g.time_ms += 4500u64
+                g.commentary = 29u8
+                chirp(mut g, SFX_BAD)
+                bump(mut g)
+            }
             after_price(mut g, true)
         }
         _ => ()
     }
 }
 
+priv fn slam_hit(g: Game) -> bool { g.needle >= 78u64 && g.needle <= 122u64 }
+
 priv fn slam_act(mut g: Game, action: u8) {
     if action != ACT_SKILL && action != ACT_A { return }
-    if slam_hit(g) {
+    if slam_hit(g) && g.armed {
+        g.armed = false
         after_price(mut g, true)
         g.commentary = 16u8
-    } else {
+    } else if !slam_hit(g) {
         chirp(mut g, SFX_BAD)
         g.commentary = 17u8
-        g.time_ms += 650u64
+        g.time_ms += 700u64
+        bump(mut g)
+    }
+}
+
+priv fn flood_act(mut g: Game, action: u8) {
+    if action == ACT_B {
+        g.time_ms += 2500u64
+        g.users = add_stat(g.users, 0 - 10)
+        g.trust = add_stat(g.trust, 0 - 8)
+        after_flood(mut g)
+        g.commentary = 30u8
+        return
+    }
+    if action != ACT_SKILL && action != ACT_A { return }
+    if slam_hit(g) && g.armed {
+        g.armed = false
+        g.catch_n += 1u64
+        chirp(mut g, SFX_TICK)
+        if g.catch_n >= catch_need(g) && g.phase_ms >= 12000u64 { after_flood(mut g) }
+    } else if !slam_hit(g) {
+        chirp(mut g, SFX_BAD)
+        g.time_ms += 500u64
+        bump(mut g)
     }
 }
 
@@ -509,70 +845,145 @@ priv fn bonus_act(mut g: Game, action: u8) {
     match action {
         ACT_A => after_bonus(mut g, true)
         ACT_B => after_bonus(mut g, true)
+        ACT_C => after_bonus(mut g, false)
+        _ => ()
+    }
+}
+
+priv fn event_act(mut g: Game, action: u8) {
+    match action {
+        ACT_A => {
+            g.hype = add_stat(g.hype, 8)
+            after_event(mut g)
+        }
+        ACT_B => {
+            g.time_ms += 3000u64
+            g.trust = add_stat(g.trust, 6)
+            after_event(mut g)
+        }
         ACT_C => {
-            g.time_ms += 2800u64
-            after_bonus(mut g, false)
-            g.commentary = 18u8
+            let roll = next_rng(mut g) % 4u64
+            if roll == 0u64 {
+                g.time_ms += 6000u64
+                g.heat = add_stat(g.heat, 18)
+                g.commentary = 31u8
+                chirp(mut g, SFX_BAD)
+                bump(mut g)
+            } else {
+                g.commentary = 32u8
+            }
+            after_event(mut g)
         }
         _ => ()
     }
 }
 
-priv fn callout_act(mut g: Game, action: u8) {
+priv fn heat_act(mut g: Game, action: u8) {
     match action {
-        ACT_A => {
-            // wait: tick will deliver the callout
-            g.commentary = 19u8
-        }
+        ACT_A => g.commentary = 19u8
         ACT_B => {
-            if g.beat_ms < 1800u64 { g.beat_ms = 1800u64 }
-            g.beat_ms += 2400u64
             chirp(mut g, SFX_CLICK)
-            if g.beat_ms >= CALLOUT_WAIT_MS { arrive_callout(mut g) }
+            g.commentary = 19u8
+            if g.phase_ms >= heat_wait(g) { arrive_callout(mut g) }
         }
         ACT_C => {
             add_flag(mut g, FLAG_DELETE)
             mark_split(mut g)
             finish(mut g, END_DELETE)
         }
+        ACT_D => {
+            add_flag(mut g, FLAG_SKIP)
+            let roll = next_rng(mut g) % 5u64
+            if roll <= 1u64 {
+                g.time_ms += 12000u64
+                g.heat = add_stat(g.heat, 20)
+                g.commentary = 31u8
+                chirp(mut g, SFX_BAD)
+                bump(mut g)
+            } else {
+                g.phase_ms = heat_wait(g)
+                g.commentary = 32u8
+                arrive_callout(mut g)
+            }
+        }
         _ => ()
+    }
+}
+
+priv fn callout_act(mut g: Game, action: u8) {
+    if action == ACT_A || action == ACT_SKILL {
+        go_phase(mut g, PH_SPIRAL)
+        g.commentary = 33u8
     }
 }
 
 priv fn spiral_act(mut g: Game, action: u8) {
     match action {
-        ACT_A => {
-            mark_split(mut g)
-            maybe_hundred(mut g, END_CALLOUT)
-        }
-        ACT_B => {
-            add_flag(mut g, FLAG_RATIO)
-            mark_split(mut g)
-            maybe_hundred(mut g, END_RATIO)
-        }
-        ACT_C => {
-            add_flag(mut g, FLAG_STREAM)
-            mark_split(mut g)
-            maybe_hundred(mut g, END_STREAM)
-        }
+        ACT_A => maybe_hundred(mut g, END_CALLOUT)
+        ACT_B => { add_flag(mut g, FLAG_RATIO); maybe_hundred(mut g, END_RATIO) }
+        ACT_C => { add_flag(mut g, FLAG_STREAM); maybe_hundred(mut g, END_STREAM) }
         ACT_D => {
             if has_flag(g, FLAG_BONUS) {
                 add_flag(mut g, FLAG_CHARGE)
-                mark_split(mut g)
                 maybe_hundred(mut g, END_CHARGEBACK)
             } else {
-                g.time_ms += 1500u64
+                g.time_ms += 1800u64
                 chirp(mut g, SFX_BAD)
                 g.commentary = 20u8
             }
         }
         ACT_SKILL => {
-            if has_flag(g, FLAG_DEMO) {
-                mark_split(mut g)
-                maybe_hundred(mut g, END_DEMO)
-            }
+            if has_flag(g, FLAG_DEMO) { maybe_hundred(mut g, END_DEMO) }
         }
         _ => ()
+    }
+}
+
+priv fn scandal_act(mut g: Game, action: u8) {
+    match action {
+        ACT_A => {
+            if !has_flag(g, FLAG_DEMO) {
+                g.binder_demo = true
+                go_phase(mut g, PH_MASH)
+                g.commentary = 5u8
+            } else { g.commentary = 10u8 }
+        }
+        ACT_B => {
+            if has_flag(g, FLAG_BONUS) {
+                add_flag(mut g, FLAG_CHARGE)
+                g.commentary = 34u8
+            } else {
+                g.commentary = 20u8
+            }
+        }
+        ACT_C => {
+            if !has_flag(g, FLAG_STATUS) {
+                go_phase(mut g, PH_STATUS)
+            }
+        }
+        ACT_D => {
+            if hundred_ready(g) { finish(mut g, END_HUNDRED) }
+            else { g.commentary = 10u8 }
+        }
+        _ => ()
+    }
+}
+
+priv fn status_act(mut g: Game, action: u8) {
+    if action != ACT_SKILL && action != ACT_A { return }
+    if slam_hit(g) && g.armed {
+        g.armed = false
+        g.catch_n += 1u64
+        chirp(mut g, SFX_TICK)
+        if g.catch_n >= 4u64 && g.phase_ms >= 10000u64 {
+            add_flag(mut g, FLAG_STATUS)
+            finish_or_continue_status(mut g)
+        }
+    } else if !slam_hit(g) {
+        chirp(mut g, SFX_BAD)
+        g.trust = add_stat(g.trust, 0 - 5)
+        g.time_ms += 600u64
+        bump(mut g)
     }
 }
 
@@ -587,6 +998,7 @@ pub fn result_text(g: Game) -> str {
     out.push("Category: ${cat_name(g.cat)}\n")
     out.push("Time: ${format_time(g.time_ms)}\n")
     out.push("Ending: ${ending_name(g.ending)}\n")
+    out.push("${medal_name(g)}\n")
     if g.new_pb { out.push("Personal best!\n") }
     out.push("Splits:\n")
     for i in 0..SPLIT_N {
@@ -594,42 +1006,70 @@ pub fn result_text(g: Game) -> str {
     }
     let pb = pb_of(g.save, g.cat)
     if pb > 0u64 { out.push("PB: ${format_time(pb)}\n") }
-    out.push("Reference: 2:02.380\n")
-    if g.time_ms < REF_MS && g.ending != END_SAFE {
-        out.push("Beat the 2:02.380 reference.\n")
-    }
+    out.push("${real_life_label()}\n")
+    out.push("You already beat real life. The medals are the real race.\n")
     out.push("Parody. All in-game names are fictional.\n")
     out
 }
 
 pub fn commentary_line(g: Game) -> str {
     match g.commentary {
-        1u8 => "split. not gold. the timer does not care about your feelings."
-        2u8 => "GOLD SPLIT. clip that."
-        3u8 => "timer started. no one is ready. especially legal."
-        4u8 => "reset. the run is dead. long live the run."
-        5u8 => "demo skip: mash like the GPUs are real."
-        6u8 => "launch split. chat is already asking for the waitlist."
-        7u8 => "mentions refreshing. this is the scary part of the route."
-        8u8 => "gg. the company is a speedrun category now."
-        9u8 => "the lab replied in public. pace just became a personality."
-        10u8 => "100% wants every scandal. collect the rest, coward."
-        11u8 => "mash failed. the demo froze on a loading spinner."
-        12u8 => "waitlist route. very responsible. terrible for Any%."
-        13u8 => "demo held. nobody asked what model it was."
-        14u8 => "slam the price when the needle hits the gold window."
-        15u8 => "matched the lab. safe. slow. investors yawned."
-        16u8 => "undercut landed. procurement just felt a breeze."
-        17u8 => "missed the window. the needle is laughing."
-        18u8 => "no bonus. growth team has entered the chat, sadly."
-        19u8 => "holding. refresh if you want the callout sooner."
-        20u8 => "no bonus, no chargebacks. pick a real scandal."
-        _ => "pick a route. the collapse will not schedule itself."
+        1u8 => "Split. Not gold. The timer does not care about your feelings."
+        2u8 => "GOLD SPLIT. Clip that."
+        3u8 => "Timer started. Nobody is ready. Especially legal."
+        4u8 => "Reset. The run is dead. Long live the run."
+        5u8 => "Demo skip: mash like the GPUs are real."
+        6u8 => "Launch is up. Chat is already asking for the waitlist."
+        7u8 => "Mentions refreshing. This is the scary part of the route."
+        8u8 => "GG. The company is a speedrun category now."
+        9u8 => "The lab replied in public. Pace just became a personality."
+        10u8 => "100% wants every scandal. Collect the rest."
+        11u8 => "Mash failed. The demo froze on a loading spinner."
+        12u8 => "Waitlist route. Very responsible. Terrible for Any%."
+        13u8 => "Demo held. Nobody asked what model it was."
+        14u8 => "Slam the price when the needle hits the gold window."
+        15u8 => "Matched the lab. Safe. Slow. Investors yawned."
+        16u8 => "Undercut landed. Procurement just felt a breeze."
+        17u8 => "Missed the window. The needle is laughing."
+        18u8 => "No bonus. Growth team has entered the chat, sadly."
+        19u8 => "Holding. Refresh if you want the callout sooner."
+        20u8 => "No bonus, no chargebacks. Pick a real scandal."
+        21u8 => "The flood won. Support is a smoking crater."
+        22u8 => "Status page held on a technicality. Barely."
+        23u8 => "Risky skip. You posted before the deck compiled."
+        24u8 => "Tap the hype words in the order the deck wants."
+        25u8 => "Users arrived. So did the tickets."
+        26u8 => "Something is happening in the mentions. Of course it is."
+        27u8 => "Keep the status page green. Reality is optional."
+        28u8 => "Wrong word. The deck is judging you."
+        29u8 => "Instant undercut typo. The price is now a personality."
+        30u8 => "You ignored the flood. The users noticed."
+        31u8 => "The skip failed. The journalist already had the draft."
+        32u8 => "Skip landed. You will regret the time you saved later. Or not."
+        33u8 => "Pick how the company dies. This is the route split."
+        34u8 => "Chargebacks queued. Finance has left the building."
+        _ => "Pick a route. The collapse will not schedule itself."
+    }
+}
+
+pub fn event_title(id: u8) -> str {
+    match id {
+        1u8 => "INVESTOR PING"
+        2u8 => "INTERN LEAK"
+        _ => "JOURNALIST DM"
+    }
+}
+
+pub fn event_body(id: u8) -> str {
+    match id {
+        1u8 => "An investor wants a hockey stick by Friday. The stick is a drawing."
+        2u8 => "An intern posted the architecture. It is three prompts in a trench coat."
+        _ => "A journalist asks if Ada-Prime is actually on the key. Smile."
     }
 }
 
 pub fn serialize_save(s: Save) -> str {
-    let out = "v1\n"
+    let out = "v2\n"
     std.text.push_u64(mut out, s.pb_any)
     out.push("\n")
     std.text.push_u64(mut out, s.pb_hundred)
@@ -639,7 +1079,7 @@ pub fn serialize_save(s: Save) -> str {
     std.text.push_u64(mut out, s.runs)
     out.push("\n")
     if s.mute { out.push("1\n") } else { out.push("0\n") }
-    for i in 0..18u64 {
+    for i in 0..GOLD_N {
         std.text.push_u64(mut out, s.gold[i])
         out.push("\n")
     }
@@ -659,7 +1099,7 @@ pub fn parse_save(text: str) -> Save {
     s.pb_tutorial = parse_line_u64(lines[3])
     s.runs = parse_line_u64(lines[4])
     s.mute = parse_line_u64(lines[5]) == 1u64
-    for i in 0..18u64 {
+    for i in 0..GOLD_N {
         let idx = 6u64 + i
         if idx < lines.len() { s.gold[i] = parse_line_u64(lines[idx]) }
     }
@@ -667,5 +1107,10 @@ pub fn parse_save(text: str) -> Save {
 }
 
 pub fn beat_the_ref(g: Game) -> bool {
-    g.finished && g.ending != END_SAFE && g.time_ms < REF_MS
+    g.finished && g.time_ms < REF_MS
+}
+
+pub fn degrade(g: Game) -> u64 {
+    let lost = (100 - g.trust) + g.heat + (100 - g.cash) / 2
+    if lost < 0 { 0u64 } else { lost.to_u64() }
 }

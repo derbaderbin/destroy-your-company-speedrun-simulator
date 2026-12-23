@@ -17,8 +17,9 @@ pub struct Btn {
 pub struct Frame {
     w: i32
     h: i32
+    scale: i32
     btn_n: u64
-    btns: [Btn; 16]
+    btns: [Btn; 24]
 }
 
 pub const COL_BG: Color = Color { r: 18u8, g: 8u8, b: 12u8 }
@@ -34,14 +35,20 @@ pub const COL_DARK: Color = Color { r: 10u8, g: 6u8, b: 8u8 }
 
 pub fn rgb(r: u8, g: u8, b: u8) -> Color { Color { r, g, b } }
 
-pub fn empty_frame(w: i32, h: i32) -> Frame {
+pub fn empty_frame(w: i32, h: i32, scale: i32) -> Frame {
+    let sc = if scale < 1 { 1 } else { scale }
     Frame {
         w
         h
+        scale: sc
         btn_n: 0
-        btns: [Btn { x: 0, y: 0, w: 0, h: 0, act: 0u8, live: false }; 16]
+        btns: [Btn { x: 0, y: 0, w: 0, h: 0, act: 0u8, live: false }; 24]
     }
 }
+
+pub fn lw(f: Frame) -> i32 { f.w / f.scale }
+pub fn lh(f: Frame) -> i32 { f.h / f.scale }
+pub fn px(f: Frame, v: i32) -> i32 { v * f.scale }
 
 pub fn clear_btns(mut f: Frame) { f.btn_n = 0 }
 
@@ -71,6 +78,10 @@ pub fn fill(mut fb: Vec<u8>, f: Frame, c: Color) {
     }
 }
 
+pub fn rect_l(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, h: i32, c: Color) {
+    rect(mut fb, f, px(f, x), px(f, y), px(f, w), px(f, h), c)
+}
+
 pub fn rect(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, h: i32, c: Color) {
     if w <= 0 || h <= 0 { return }
     let x0 = if x < 0 { 0 } else { x }
@@ -85,10 +96,11 @@ pub fn rect(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, h: i32, c: Color)
 }
 
 pub fn rect_line(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, h: i32, c: Color) {
-    rect(mut fb, f, x, y, w, 2, c)
-    rect(mut fb, f, x, y + h - 2, w, 2, c)
-    rect(mut fb, f, x, y, 2, h, c)
-    rect(mut fb, f, x + w - 2, y, 2, h, c)
+    let t = 2 * f.scale
+    rect(mut fb, f, px(f, x), px(f, y), px(f, w), t, c)
+    rect(mut fb, f, px(f, x), px(f, y + h) - t, px(f, w), t, c)
+    rect(mut fb, f, px(f, x), px(f, y), t, px(f, h), c)
+    rect(mut fb, f, px(f, x + w) - t, px(f, y), t, px(f, h), c)
 }
 
 pub fn text_w(s: str, scale: i32) -> i32 {
@@ -96,8 +108,9 @@ pub fn text_w(s: str, scale: i32) -> i32 {
 }
 
 pub fn draw_text(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: str, scale: i32, c: Color) {
-    let sc = if scale < 1 { 1 } else { scale }
-    let cx = x
+    let sc = (if scale < 2 { 2 } else { scale }) * f.scale
+    let cx = px(f, x)
+    let cy = px(f, y)
     for i in 0..s.len() {
         let ch = s.byte(i)
         for row in 0..7u64 {
@@ -105,7 +118,7 @@ pub fn draw_text(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: str, scale: i32, 
             for col in 0..5u64 {
                 let mask = 1u8 << (4u64 - col).to_u8()
                 if (bits & mask) != 0u8 {
-                    rect(mut fb, f, cx + col.to_i32() * sc, y + row.to_i32() * sc, sc, sc, c)
+                    rect(mut fb, f, cx + col.to_i32() * sc, cy + row.to_i32() * sc, sc, sc, c)
                 }
             }
         }
@@ -114,7 +127,7 @@ pub fn draw_text(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: str, scale: i32, 
 }
 
 pub fn draw_text_wrap(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, max_w: i32, s: str, scale: i32, c: Color) -> i32 {
-    let sc = if scale < 1 { 1 } else { scale }
+    let sc = if scale < 2 { 2 } else { scale }
     let cols = if max_w < 6 * sc { 1 } else { max_w / (6 * sc) }
     let line = ""
     let word = ""
@@ -125,7 +138,7 @@ pub fn draw_text_wrap(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, max_w: i32, s: 
             if !word.is_empty() {
                 if !line.is_empty() && line.len() + 1u64 + word.len() > cols.to_u64() {
                     draw_text(mut fb, f, x, cy, line, sc, c)
-                    cy += 8 * sc + 2
+                    cy += 8 * sc + 4
                     line = ""
                 }
                 if !line.is_empty() { line.push(" ") }
@@ -134,7 +147,7 @@ pub fn draw_text_wrap(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, max_w: i32, s: 
             }
             if ch == 10u8 {
                 draw_text(mut fb, f, x, cy, line, sc, c)
-                cy += 8 * sc + 2
+                cy += 8 * sc + 4
                 line = ""
             }
         } else {
@@ -146,7 +159,7 @@ pub fn draw_text_wrap(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, max_w: i32, s: 
     if !word.is_empty() {
         if !line.is_empty() && line.len() + 1u64 + word.len() > cols.to_u64() {
             draw_text(mut fb, f, x, cy, line, sc, c)
-            cy += 8 * sc + 2
+            cy += 8 * sc + 4
             line = ""
         }
         if !line.is_empty() { line.push(" ") }
@@ -154,14 +167,14 @@ pub fn draw_text_wrap(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, max_w: i32, s: 
     }
     if !line.is_empty() {
         draw_text(mut fb, f, x, cy, line, sc, c)
-        cy += 8 * sc + 2
+        cy += 8 * sc + 4
     }
     cy
 }
 
 pub fn add_btn(mut f: Frame, x: i32, y: i32, w: i32, h: i32, act: u8) {
-    if f.btn_n >= 16u64 { return }
-    f.btns[f.btn_n] = Btn { x, y, w, h, act, live: true }
+    if f.btn_n >= 24u64 { return }
+    f.btns[f.btn_n] = Btn { x: px(f, x), y: px(f, y), w: px(f, w), h: px(f, h), act, live: true }
     f.btn_n += 1u64
 }
 
@@ -178,7 +191,7 @@ pub fn hit(f: Frame, x: i32, y: i32) -> u8 {
 }
 
 pub fn button(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, label: str, act: u8, fill_c: Color, ink: Color) {
-    rect(mut fb, f, x, y, w, h, fill_c)
+    rect_l(mut fb, f, x, y, w, h, fill_c)
     rect_line(mut fb, f, x, y, w, h, COL_INK)
     let tw = text_w(label, 2)
     let tx = x + (w - tw) / 2
