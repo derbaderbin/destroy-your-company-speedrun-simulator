@@ -90,12 +90,19 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
             draw_text(mut fb, mut f, x + 16, floor - 12 * s, "REFUNDED", 3, COL_CREAM)
         }
         END_DEMO => {
-            epx(mut fb, f, x + 12, y + 12, 28 * s, 20 * s, COL_DARK)
-            epx(mut fb, f, x + 16, y + 18, 20 * s, 12 * s, COL_CARD)
-            epx(mut fb, f, x + 20, y + 22, 10 * s, 4 * s, COL_MUTED)
-            epx(mut fb, f, x + 22 + 28 * s, y + h / 2 - 4, w / 4, 5 * s, COL_GOLD)
+            let mon_w = if w / 3 > 28 * s { w / 3 } else { 28 * s }
+            let mon_room = floor - 24 * s - (y + 16)
+            let mon_want = if 20 * s < h / 2 { 20 * s } else { h / 2 }
+            let mon_h = if mon_want < mon_room { mon_want } else { mon_room }
+            epx(mut fb, f, x + 12, y + 12, mon_w, mon_h, COL_DARK)
+            epx(mut fb, f, x + 18, y + 18, mon_w - 12, mon_h - 12, COL_CARD)
+            epx(mut fb, f, x + 24, y + 24, mon_w / 3, 4 * s, COL_MUTED)
+            let cable_x = x + w - 16 - 6 * s
+            let bar_x = x + 20 + mon_w
+            let bar_w = if cable_x - 12 > bar_x { cable_x - 12 - bar_x } else { 8 * s }
+            epx(mut fb, f, bar_x, y + h / 2 - 4, bar_w, 5 * s, COL_GOLD)
             let cable_h = if 22 * s < floor - (y + 14) { 22 * s } else { floor - (y + 14) }
-            epx(mut fb, f, x + w - 16 - 6 * s, floor - cable_h, 6 * s, cable_h, COL_PINK)
+            epx(mut fb, f, cable_x, floor - cable_h, 6 * s, cable_h, COL_PINK)
             founder(mut fb, f, x + 16, floor, s, 2u8, rgb(40u8, 70u8, 90u8))
             draw_text(mut fb, mut f, x + 28 + 12 * s, floor - 18 * s, "UNPLUGGED", 3, COL_INK)
         }
@@ -104,10 +111,11 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
             epx(mut fb, f, x + 16, y + 16, 12 * s, 6 * s, COL_PINK)
             draw_text(mut fb, mut f, x + 20, y + 16 + (6 * s - text_h(2)) / 2, "LIVE", 2, COL_CREAM)
             founder(mut fb, f, x + w / 2 - 5 * s, floor - 4, s, 2u8, rgb(40u8, 70u8, 90u8))
-            epx(mut fb, f, x + 18, y + h / 2, 10 * s, 3 * s, COL_GOLD)
-            epx(mut fb, f, x + w - 18 - 10 * s, y + h / 2 + 8, 10 * s, 3 * s, COL_LIME)
+            epx(mut fb, f, x + 18, y + h / 2, w / 4, 3 * s, COL_GOLD)
+            epx(mut fb, f, x + w - 18 - w / 4, y + h / 2 + 8, w / 4, 3 * s, COL_LIME)
             epx(mut fb, f, x + 22, floor - 10 * s, w - 44, 4, COL_CARD)
             draw_text(mut fb, mut f, x + 18, floor - 12 * s, "MELTDOWN", 3, COL_GOLD)
+            draw_text(mut fb, mut f, x + w - 16 - text_w("CLIPPED", 2), y + 18, "CLIPPED", 2, COL_PINK)
         }
         END_DELETE => {
             epx(mut fb, f, x + 12, y + 14, w / 2 + 8, 18 * s, COL_CARD)
@@ -120,10 +128,12 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
             draw_text(mut fb, mut f, x + 24 + 12 * s, floor - 18 * s, "POST GONE", 3, COL_PINK)
         }
         END_HUNDRED => {
-            let bw = if 14 * s < (w - 40) / 4 { 14 * s } else { (w - 40) / 4 }
-            epx(mut fb, f, x + 12, y + 14, bw, 18 * s, COL_DARK)
-            epx(mut fb, f, x + 16 + bw, y + 18, bw, 16 * s, COL_CARD)
-            epx(mut fb, f, x + 20 + bw * 2, y + 22, bw, 14 * s, COL_PINK)
+            let bw = (w - 48) / 4
+            let room = floor - 24 * s - (y + 22)
+            let bh = if 16 * s < room { 16 * s } else { room }
+            epx(mut fb, f, x + 12, y + 14, bw, bh, COL_DARK)
+            epx(mut fb, f, x + 16 + bw, y + 18, bw, bh - 2 * s, COL_CARD)
+            epx(mut fb, f, x + 20 + bw * 2, y + 22, bw, bh - 4 * s, COL_PINK)
             epx(mut fb, f, x + 16, y + 20, bw / 2, 3 * s, COL_GOLD)
             epx(mut fb, f, x + 20 + bw, y + 24, bw / 2, 3 * s, COL_GOLD)
             epx(mut fb, f, x + 24 + bw * 2, y + 28, bw / 2, 3 * s, COL_GOLD)
