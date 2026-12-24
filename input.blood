@@ -69,6 +69,7 @@ priv fn run_act(mut g: Game, action: u8) {
         PH_SCANDAL => scandal_act(mut g, action)
         PH_STATUS => status_act(mut g, action)
         PH_MASH => mash_act(mut g, action)
+        PH_RHYTHM => rhythm_skill(mut g, action)
         _ => ()
     }
 }

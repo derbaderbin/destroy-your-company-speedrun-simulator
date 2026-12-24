@@ -152,7 +152,7 @@ priv fn spiral_act(mut g: Game, action: u8) {
     match action {
         ACT_A => maybe_hundred(mut g, END_CALLOUT)
         ACT_B => { add_flag(mut g, FLAG_RATIO); maybe_hundred(mut g, END_RATIO) }
-        ACT_C => { add_flag(mut g, FLAG_STREAM); maybe_hundred(mut g, END_STREAM) }
+        ACT_C => start_rhythm(mut g)
         ACT_D => {
             if has_flag(g, FLAG_BONUS) {
                 add_flag(mut g, FLAG_CHARGE)

@@ -215,6 +215,33 @@ fn slide_into_gold(mut g: Game) {
     }
 }
 
+fn play_rhythm(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_RHYTHM && guard < 800u64 {
+        tick(mut g, 20)
+        if on_beat(g) { act(mut g, ACT_SKILL) }
+        guard += 1u64
+    }
+}
+
+test "founder stream uses a rhythm finish" {
+    let g = new_game(26, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_D)
+    tick(mut g, 10200)
+    act(mut g, ACT_C)
+    slam_until(mut g, 5)
+    act(mut g, ACT_A)
+    act(mut g, ACT_A)
+    clear_status(mut g)
+    bat_feed(mut g)
+    act(mut g, ACT_A)
+    act(mut g, ACT_C)
+    assert g.phase == PH_RHYTHM
+    play_rhythm(mut g)
+    assert g.ending == END_STREAM
+}
+
 test "stuck reply costs time" {
     let g = new_game(25, false, empty_save())
     act(mut g, ACT_ANY)

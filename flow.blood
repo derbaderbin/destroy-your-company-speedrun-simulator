@@ -32,6 +32,7 @@ pub fn tick(mut g: Game, dt_ms: u64) {
     tick_tickets(mut g)
     tick_feed(mut g)
     tick_lights(mut g)
+    tick_rhythm(mut g)
     if g.cash <= 0 || g.trust <= 0 {
         if g.phase == PH_SPIRAL || g.phase == PH_CALLOUT {
             finish(mut g, END_CALLOUT)

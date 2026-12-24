@@ -225,6 +225,49 @@ pub fn light_skill(mut g: Game, action: u8) {
     }
 }
 
+pub fn rhythm_need(g: Game) -> u64 {
+    if g.cat == CAT_TUTORIAL { 4u64 } else { 7u64 }
+}
+
+pub fn beat_period(g: Game) -> u64 {
+    if g.heat > 50 { 380u64 } else if g.cat == CAT_TUTORIAL { 620u64 } else { 480u64 }
+}
+
+pub fn on_beat(g: Game) -> bool {
+    let p = beat_period(g)
+    let t = g.skill_ms % p
+    t < 140u64 || t > p - 90u64
+}
+
+pub fn start_rhythm(mut g: Game) {
+    add_flag(mut g, FLAG_STREAM)
+    go_phase(mut g, PH_RHYTHM)
+    g.catch_n = 0
+    g.commentary = 39u8
+}
+
+pub fn tick_rhythm(mut g: Game) {
+    if g.phase != PH_RHYTHM { return }
+    let p = beat_period(g)
+    if g.skill_ms >= p && (g.skill_ms % p) < 20u64 && g.catch_n < rhythm_need(g) {
+        // a beat passed; missing is handled on the next late tap
+    }
+}
+
+pub fn rhythm_skill(mut g: Game, action: u8) {
+    if action != ACT_SKILL && action != ACT_A { return }
+    if on_beat(g) {
+        g.catch_n += 1u64
+        chirp(mut g, SFX_TICK)
+        if g.catch_n >= rhythm_need(g) { maybe_hundred(mut g, END_STREAM) }
+    } else {
+        chirp(mut g, SFX_BAD)
+        g.time_ms += 700u64
+        g.commentary = 39u8
+        bump(mut g)
+    }
+}
+
 pub fn words_skill(mut g: Game, action: u8) {
     if action < ACT_W0 || action > ACT_W5 { return }
     let pick = (action - ACT_W0).to_u64()

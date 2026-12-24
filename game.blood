@@ -27,6 +27,7 @@ pub const PH_SPIRAL: u8 = 10u8
 pub const PH_SCANDAL: u8 = 11u8
 pub const PH_STATUS: u8 = 12u8
 pub const PH_MASH: u8 = 13u8
+pub const PH_RHYTHM: u8 = 14u8
 
 pub const END_NONE: u8 = 0u8
 pub const END_CALLOUT: u8 = 1u8

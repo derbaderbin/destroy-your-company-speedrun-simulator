@@ -101,6 +101,11 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
                 button(mut fb, mut f, x, btn_y + (bh + 4) * 4, bw, bh, "UNPLUG THE DEMO", ACT_SKILL, COL_CARD, COL_PINK)
             }
         }
+        PH_RHYTHM => {
+            let pulse = if on_beat(g) { "HIT NOW" } else { "WAIT FOR THE BEAT" }
+            let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, pulse, 2, COL_DARK)
+            button(mut fb, mut f, x, btn_y, bw, bh + 16, "TAP THE BEAT", ACT_SKILL, COL_GOLD, COL_DARK)
+        }
         PH_SCANDAL => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "COLLECT EVERY SCANDAL", 2, COL_DARK)
             button(mut fb, mut f, x, btn_y, bw, bh, "A  RUN THE DEMO", ACT_A, COL_GOLD, COL_DARK)

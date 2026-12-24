@@ -66,6 +66,7 @@ pub fn phase_name(p: u8) -> str {
         PH_SCANDAL => "SCANDAL BINDER"
         PH_STATUS => "STATUS LIGHTS"
         PH_MASH => "FAKE DEMO"
+        PH_RHYTHM => "FOUNDER STREAM"
         _ => "RUN"
     }
 }
