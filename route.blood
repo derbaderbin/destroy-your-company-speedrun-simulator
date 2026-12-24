@@ -190,6 +190,7 @@ priv fn scandal_act(mut g: Game, action: u8) {
         ACT_C => {
             if !has_flag(g, FLAG_STATUS) {
                 go_phase(mut g, PH_STATUS)
+                start_status(mut g)
             }
         }
         ACT_D => {
@@ -201,20 +202,6 @@ priv fn scandal_act(mut g: Game, action: u8) {
 }
 
 priv fn status_act(mut g: Game, action: u8) {
-    if action != ACT_SKILL && action != ACT_A { return }
-    if slam_hit(g) && g.armed {
-        g.armed = false
-        g.catch_n += 1u64
-        chirp(mut g, SFX_TICK)
-        if g.catch_n >= 4u64 && g.phase_ms >= 10000u64 {
-            add_flag(mut g, FLAG_STATUS)
-            finish_or_continue_status(mut g)
-        }
-    } else if !slam_hit(g) {
-        chirp(mut g, SFX_BAD)
-        g.trust = add_stat(g.trust, 0 - 5)
-        g.time_ms += 600u64
-        bump(mut g)
-    }
+    light_skill(mut g, action)
 }
 

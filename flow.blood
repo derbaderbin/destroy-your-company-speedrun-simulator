@@ -31,11 +31,7 @@ pub fn tick(mut g: Game, dt_ms: u64) {
     }
     tick_tickets(mut g)
     tick_feed(mut g)
-    if g.phase == PH_STATUS && g.skill_ms >= 18000u64 && g.catch_n < 4u64 {
-        add_flag(mut g, FLAG_STATUS)
-        g.commentary = 22u8
-        finish_or_continue_status(mut g)
-    }
+    tick_lights(mut g)
     if g.cash <= 0 || g.trust <= 0 {
         if g.phase == PH_SPIRAL || g.phase == PH_CALLOUT {
             finish(mut g, END_CALLOUT)
@@ -141,6 +137,7 @@ priv fn after_bonus(mut g: Game, bonus: bool) {
 priv fn after_event(mut g: Game) {
     g.heat = add_stat(g.heat, 16)
     go_phase(mut g, PH_STATUS)
+    start_status(mut g)
     g.commentary = 27u8
 }
 

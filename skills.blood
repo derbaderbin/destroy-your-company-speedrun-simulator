@@ -159,6 +159,72 @@ pub fn feed_skill(mut g: Game, action: u8) {
     }
 }
 
+pub fn status_need(g: Game) -> u64 {
+    if g.cat == CAT_TUTORIAL { 4u64 } else if g.cat == CAT_HUNDRED { 8u64 } else { 6u64 }
+}
+
+pub fn light_limit(g: Game) -> u64 {
+    let base = if g.cat == CAT_TUTORIAL { 2800u64 } else { 1600u64 }
+    let cut = ((100 - g.trust) / 10).to_u64() * 40u64
+    if base > cut + 600u64 { base - cut } else { 600u64 }
+}
+
+pub fn start_status(mut g: Game) {
+    g.lights = 15u8
+    g.catch_n = 0
+    g.skill_ms = 0
+    fail_one_light(mut g)
+}
+
+priv fn fail_one_light(mut g: Game) {
+    let pick = (next_rng(mut g) % 4u64).to_u8()
+    let bit = 1u8 << pick
+    if (g.lights & bit) != 0u8 { g.lights = g.lights - bit }
+    else if (g.lights & 1u8) != 0u8 { g.lights = g.lights - 1u8 }
+    else if (g.lights & 2u8) != 0u8 { g.lights = g.lights - 2u8 }
+}
+
+pub fn tick_lights(mut g: Game) {
+    if g.phase != PH_STATUS { return }
+    if g.lights == 15u8 {
+        fail_one_light(mut g)
+        g.skill_ms = 0
+        return
+    }
+    if g.skill_ms < light_limit(g) { return }
+    chirp(mut g, SFX_BAD)
+    g.commentary = 38u8
+    g.time_ms += 900u64
+    g.trust = add_stat(g.trust, 0 - 5)
+    g.skill_ms = 0
+    bump(mut g)
+}
+
+pub fn light_skill(mut g: Game, action: u8) {
+    let picked = action
+    if picked == ACT_SKILL {
+        if (g.lights & 1u8) == 0u8 { light_skill(mut g, ACT_A); return }
+        if (g.lights & 2u8) == 0u8 { light_skill(mut g, ACT_B); return }
+        if (g.lights & 4u8) == 0u8 { light_skill(mut g, ACT_C); return }
+        if (g.lights & 8u8) == 0u8 { light_skill(mut g, ACT_D); return }
+        return
+    }
+    if picked < ACT_A || picked > ACT_D { return }
+    let idx = picked - ACT_A
+    let bit = 1u8 << idx
+    if (g.lights & bit) != 0u8 { return }
+    g.lights = g.lights | bit
+    g.catch_n += 1u64
+    g.skill_ms = 0
+    chirp(mut g, SFX_TICK)
+    if g.catch_n >= status_need(g) {
+        add_flag(mut g, FLAG_STATUS)
+        finish_or_continue_status(mut g)
+    } else if g.lights == 15u8 {
+        fail_one_light(mut g)
+    }
+}
+
 pub fn words_skill(mut g: Game, action: u8) {
     if action < ACT_W0 || action > ACT_W5 { return }
     let pick = (action - ACT_W0).to_u64()

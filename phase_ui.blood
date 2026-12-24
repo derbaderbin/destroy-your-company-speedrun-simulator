@@ -69,9 +69,16 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
             button(mut fb, mut f, x, btn_y + 8 + (bh + 4) * 2, bw, bh, "C  RISKY SKIP", ACT_C, COL_GOLD, COL_DARK)
         }
         PH_STATUS => {
-            let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "KEEP THE PAGE GREEN", 2, COL_DARK)
-            paint_needle(mut fb, f, x, btn_y, bw, g.needle)
-            button(mut fb, mut f, x, btn_y + 30, bw, bh + 8, "PATCH", ACT_SKILL, COL_LIME, COL_DARK)
+            let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "PATCH THE FAILING LIGHTS", 2, COL_DARK)
+            for i in 0..4u64 {
+                let bit = 1u8 << i.to_u8()
+                let on = (g.lights & bit) != 0u8
+                let label = if on { "OK" } else { "DOWN" }
+                let col = if on { COL_LIME } else { COL_PINK }
+                let bx = x + (i.to_i32() % 2) * (bw / 2)
+                let by = btn_y + (i.to_i32() / 2) * (bh + 8)
+                button(mut fb, mut f, bx, by, bw / 2 - 6, bh, label, ACT_A + i.to_u8(), col, COL_DARK)
+            }
         }
         PH_HEAT => {
             let line = feed_text(g.catch_n + g.seed)

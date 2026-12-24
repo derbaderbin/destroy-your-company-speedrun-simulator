@@ -33,9 +33,8 @@ fn slam_window(g: Game) -> bool {
 
 fn clear_status(mut g: Game) {
     let guard = 0u64
-    while g.phase == PH_STATUS && guard < 1200u64 {
-        tick(mut g, 20)
-        if slam_window(g) { act(mut g, ACT_SKILL) }
+    while g.phase == PH_STATUS && guard < 40u64 {
+        act(mut g, ACT_SKILL)
         guard += 1u64
     }
 }
@@ -131,14 +130,7 @@ test "demo mash then unplug" {
     clear_status(mut g)
     act(mut g, ACT_B)
     bat_feed(mut g)
-    if g.phase == PH_STATUS {
-        let n = 0u64
-        while g.phase == PH_STATUS && n < 400u64 {
-            tick(mut g, 20)
-            if slam_window(g) { act(mut g, ACT_SKILL) }
-            n += 1u64
-        }
-    }
+    if g.phase == PH_STATUS { clear_status(mut g) }
     act(mut g, ACT_A)
     act(mut g, ACT_SKILL)
     assert g.ending == END_DEMO
