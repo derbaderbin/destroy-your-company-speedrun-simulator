@@ -88,6 +88,15 @@ test "no text boxes overlap at desktop" {
     check_all_screens(1100, 720)
 }
 
+test "phone office is at least 35 percent of screen height" {
+    let f = empty_frame(360, 640, 1)
+    let lay = run_lay(f)
+    assert lay.office_h * 100 >= lh(f) * 35
+    let f2 = empty_frame(390, 780, 1)
+    let lay2 = run_lay(f2)
+    assert lay2.office_h * 100 >= lh(f2) * 35
+}
+
 test "phone run shows only current and previous split names" {
     let g = run_game()
     act(mut g, ACT_A)

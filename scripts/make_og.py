@@ -47,6 +47,21 @@ FONT = {
     ".": [0, 0, 0, 0, 0, 4, 4],
     "-": [0, 0, 0, 31, 0, 0, 0],
     "%": [25, 26, 4, 8, 19, 19, 0],
+    "a": [0, 0, 14, 1, 15, 17, 15],
+    "c": [0, 0, 14, 16, 16, 17, 14],
+    "d": [1, 1, 13, 19, 17, 19, 13],
+    "e": [0, 0, 14, 17, 31, 16, 14],
+    "i": [4, 0, 12, 4, 4, 4, 14],
+    "l": [12, 4, 4, 4, 4, 4, 14],
+    "m": [0, 0, 26, 21, 21, 17, 17],
+    "n": [0, 0, 22, 25, 17, 17, 17],
+    "o": [0, 0, 14, 17, 17, 17, 14],
+    "p": [0, 0, 30, 17, 30, 16, 16],
+    "r": [0, 0, 22, 25, 16, 16, 16],
+    "s": [0, 0, 15, 16, 14, 1, 30],
+    "t": [8, 8, 28, 8, 8, 9, 6],
+    "u": [0, 0, 17, 17, 17, 19, 13],
+    "y": [0, 0, 17, 17, 15, 1, 14],
 }
 
 def chunk(tag, data):
@@ -87,29 +102,40 @@ rect(0, 0, W, H, BG)
 rect(0, 0, W, 16, PINK)
 rect(0, H - 16, W, 16, LIME)
 
-text("DESTROY YOUR", 64, 56, 8, PINK)
-text("COMPANY", 64, 128, 10, LIME)
-text("SPEEDRUN SIMULATOR", 64, 220, 5, GOLD)
-text("A PARODY RUN", 64, 270, 4, MUTED)
-text("REAL LIFE: 2H 02M 38S", 64, 330, 4, GOLD)
-text("ANY%  100%  TUTORIAL", 64, 380, 4, INK)
+text("Destroy your company Speedrun Simulator", 48, 36, 3, GOLD)
+text("DESTROY YOUR", 48, 78, 7, PINK)
+text("COMPANY", 48, 140, 9, LIME)
+text("SPEEDRUN SIMULATOR", 48, 220, 4, GOLD)
+text("REAL LIFE: 2H 02M 38S", 48, 280, 3, GOLD)
+text("ANY%  100%  TUTORIAL", 48, 320, 3, INK)
 
 # office scene
-rect(700, 80, 430, 430, PANEL)
-rect(700, 80, 430, 18, PINK)
-text("HELIKEY HQ", 724, 118, 4, INK)
-rect(740, 180, 160, 90, (10, 6, 8))
-rect(756, 196, 128, 12, LIME)
-rect(756, 220, 90, 12, GOLD)
-rect(756, 244, 50, 12, PINK)
-rect(740, 300, 220, 28, CARD)
-rect(980, 250, 28, 70, LIME)
-rect(968, 230, 52, 24, LIME)
-rect(930, 340, 22, 28, (244, 232, 210))
-rect(960, 340, 22, 28, (244, 232, 210))
-rect(1040, 150, 18, 18, PINK)
-text("0:00.000", 724, 430, 5, LIME)
-text("COLLAPSE ANY%", 724, 480, 3, MUTED)
+rect(620, 70, 530, 490, PANEL)
+rect(620, 70, 530, 28, (10, 6, 8))
+text("HELIKEY HQ", 640, 76, 3, INK)
+rect(650, 120, 120, 80, (36, 48, 72))
+rect(708, 120, 4, 80, CARD)
+rect(650, 158, 120, 4, CARD)
+rect(820, 118, 150, 28, LIME)
+text("HELIKEY", 838, 124, 3, (10, 6, 8))
+rect(1060, 130, 60, 280, (16, 12, 14))
+for i, col in enumerate((LIME, GOLD, LIME, PINK, LIME)):
+    rect(1072, 146 + i * 48, 36, 16, col)
+rect(660, 400, 220, 28, (92, 52, 36))
+rect(680, 350, 70, 50, (10, 6, 8))
+rect(692, 362, 14, 22, LIME)
+rect(712, 356, 14, 28, GOLD)
+rect(732, 368, 14, 16, PINK)
+rect(700, 368, 28, 32, (40, 70, 90))
+rect(706, 348, 18, 20, (232, 196, 160))
+rect(712, 354, 4, 4, (10, 6, 8))
+rect(720, 354, 4, 4, (10, 6, 8))
+rect(760, 372, 22, 28, GOLD)
+rect(766, 356, 12, 14, (232, 196, 160))
+rect(800, 372, 22, 28, PINK)
+rect(806, 356, 12, 14, (232, 196, 160))
+text("0:00.000", 650, 460, 4, LIME)
+text("LAUNCH PARTY", 650, 510, 3, MUTED)
 
 raw = b"".join(b"\x00" + bytes(pixels[y * W * 3:(y + 1) * W * 3]) for y in range(H))
 png = b"\x89PNG\r\n\x1a\n"

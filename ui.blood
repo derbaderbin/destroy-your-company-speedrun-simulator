@@ -93,16 +93,27 @@ priv fn paint_run(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     paint_office(mut fb, mut f, lay.office_x, lay.office_y, lay.office_w, lay.office_h, g)
     paint_splits_run(mut fb, mut f, g, lay)
     paint_phase(mut fb, mut f, g, lay)
-    rect_l(mut fb, f, lay.pad, lay.comment_y, lw(f) - lay.pad * 2, 64, COL_PANEL)
-    let _ = draw_text_wrap(mut fb, mut f, lay.pad + 8, lay.comment_y + 6, lw(f) - lay.pad * 2 - 16, commentary_line(g), 2, COL_INK)
-    button(mut fb, mut f, lay.pad, lay.reset_y, 100, 28, "RESET", ACT_RESET, COL_CARD, COL_PINK)
+    let comment_w = if portrait(f) { lw(f) - lay.pad * 2 - 108 } else { lw(f) - lay.pad * 2 }
+    rect_l(mut fb, f, lay.pad, lay.comment_y, comment_w, 44, COL_PANEL)
+    let _ = draw_text_wrap(mut fb, mut f, lay.pad + 8, lay.comment_y + 4, comment_w - 16, commentary_line(g), 2, COL_INK)
+    let reset_x = if portrait(f) { lw(f) - lay.pad - 100 } else { lay.pad }
+    let reset_y = if portrait(f) { lay.comment_y + 8 } else { lay.reset_y }
+    button(mut fb, mut f, reset_x, reset_y, 100, 28, "RESET", ACT_RESET, COL_CARD, COL_PINK)
 }
 
 priv fn paint_meters(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, row_h: i32, g: Game) {
-    meter(mut fb, mut f, x, y, w, "CASH", g.cash, COL_GOLD)
-    meter(mut fb, mut f, x, y + row_h, w, "HYPE", g.hype, COL_PINK)
-    meter(mut fb, mut f, x, y + row_h * 2, w, "TRUST", g.trust, COL_LIME)
-    meter(mut fb, mut f, x, y + row_h * 3, w, "HEAT", g.heat, COL_PINK)
+    if portrait(f) {
+        let half = w / 2 - 4
+        meter(mut fb, mut f, x, y, half, "CASH", g.cash, COL_GOLD)
+        meter(mut fb, mut f, x + w / 2, y, half, "HYPE", g.hype, COL_PINK)
+        meter(mut fb, mut f, x, y + row_h, half, "TRUST", g.trust, COL_LIME)
+        meter(mut fb, mut f, x + w / 2, y + row_h, half, "HEAT", g.heat, COL_PINK)
+    } else {
+        meter(mut fb, mut f, x, y, w, "CASH", g.cash, COL_GOLD)
+        meter(mut fb, mut f, x, y + row_h, w, "HYPE", g.hype, COL_PINK)
+        meter(mut fb, mut f, x, y + row_h * 2, w, "TRUST", g.trust, COL_LIME)
+        meter(mut fb, mut f, x, y + row_h * 3, w, "HEAT", g.heat, COL_PINK)
+    }
 }
 
 priv fn meter(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, name: str, v: i32, c: Color) {
@@ -116,36 +127,18 @@ priv fn meter(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, name: str, 
 }
 
 priv fn paint_office(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, g: Game) {
-    rect_l(mut fb, f, x, y, w, h, COL_PANEL)
-    rect_line(mut fb, f, x, y, w, h, COL_CARD)
-    let head = text_h(2) + 8
-    rect_l(mut fb, f, x, y, w, head, COL_DARK)
-    draw_text(mut fb, mut f, x + 8, y + 4, "HELIKEY HQ", 2, COL_INK)
-    let art_y = y + head
-    let art_h = h - head
-    let d = degrade(g)
-    let sky = if d > 80u64 { COL_PINK } else if d > 40u64 { COL_GOLD } else { COL_LIME }
-    rect_l(mut fb, f, x + 8, art_y + 6, w - 16, 8, sky)
-    rect_l(mut fb, f, x + 16, y + h - 18, w / 2, 8, COL_CARD)
-    let mon = if g.trust < 30 { COL_PINK } else { COL_DARK }
-    rect_l(mut fb, f, x + 24, y + h - 32, 46, 16, mon)
-    let plant = if g.trust > 50 { COL_LIME } else if g.trust > 25 { COL_GOLD } else { COL_PINK }
-    rect_l(mut fb, f, x + w - 36, y + h - 34, 10, 18, plant)
-    rect_l(mut fb, f, x + w - 42, y + h - 42, 22, 8, plant)
-    let cups = 1 + g.hype / 30
-    for i in 0..cups {
-        rect_l(mut fb, f, x + 80 + i * 14, y + h - 26, 8, 8, COL_CREAM)
-    }
-    if g.heat > 30 { rect_l(mut fb, f, x + w - 18, art_y + 18, 8, 8, COL_PINK) }
-    if g.cash < 40 { rect_l(mut fb, f, x + w - 30, art_y + 18, 8, 8, COL_GOLD) }
-    let _ = art_h
+    paint_office_art(mut fb, mut f, x, y, w, h, g)
 }
 
 priv fn paint_splits_run(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
     draw_text(mut fb, mut f, lay.split_x, lay.split_y, "SPLITS", 2, COL_MUTED)
     if lay.split_n <= 2 {
-        paint_split_row(mut fb, mut f, g, lay.split_x, lay.split_y + row(2), prev_split(g), true)
-        paint_split_row(mut fb, mut f, g, lay.split_x, lay.split_y + row(2) * 2, cur_split(g), false)
+        let prev = if g.split_i == 0u64 { "START" } else { split_name(prev_split(g)) }
+        draw_text(mut fb, mut f, lay.split_x, lay.split_y + row(2), prev, 2, COL_MUTED)
+        let cur = split_name(cur_split(g))
+        let cx = lay.split_x + text_w("COLLAPSE", 2) + 12
+        draw_text(mut fb, mut f, cx, lay.split_y + row(2), cur, 2, COL_INK)
+        draw_text(mut fb, mut f, cx + text_w("COLLAPSE", 2) + 8, lay.split_y + row(2), format_time(g.time_ms), 2, COL_PINK)
     } else {
         for i in 0..SPLIT_N {
             paint_split_full(mut fb, mut f, g, lay.split_x, lay.split_y + row(2) + i.to_i32() * 22, i)
@@ -164,7 +157,7 @@ priv fn cur_split(g: Game) -> u64 {
 priv fn paint_split_row(mut fb: Vec<u8>, mut f: Frame, g: Game, x: i32, y: i32, i: u64, done: bool) {
     let name = if done && g.split_i == 0u64 { "START" } else { split_name(i) }
     draw_text(mut fb, mut f, x, y, name, 2, COL_INK)
-    let tx = split_col_time(x)
+    let tx = if portrait(f) { x + text_w(name, 2) + 8 } else { split_col_time(x) }
     if done && g.split_i > 0u64 {
         draw_text(mut fb, mut f, tx, y, format_time(g.splits[i]), 2, COL_LIME)
     } else if !done {
@@ -207,8 +200,8 @@ priv fn paint_results(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     }
     let y = y + row(2)
     let y = draw_text_wrap(mut fb, mut f, pad, y, w - pad * 2, ending_blurb(g.ending), 2, COL_INK)
-    paint_ending_art(mut fb, mut f, pad, y, w - pad * 2, 56, g)
-    let split_y = y + 62
+    paint_ending_scene(mut fb, mut f, pad, y, w - pad * 2, 64, g)
+    let split_y = y + 70
     paint_results_splits(mut fb, mut f, g, pad, split_y)
     let bw = w - pad * 2
     let btn_block = 32 * 3 + 8 * 2
@@ -228,17 +221,6 @@ priv fn paint_results_splits(mut fb: Vec<u8>, mut f: Frame, g: Game, x: i32, y: 
     for i in 0..SPLIT_N {
         paint_split_full(mut fb, mut f, g, x, y + row(2) + i.to_i32() * step, i)
     }
-}
-
-priv fn paint_ending_art(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, g: Game) {
-    rect_l(mut fb, f, x, y, w, h, COL_PANEL)
-    rect_line(mut fb, f, x, y, w, h, COL_PINK)
-    rect_l(mut fb, f, x + 16, y + 24, 70, 16, COL_PINK)
-    rect_l(mut fb, f, x + 28, y + 14, 12, 26, COL_CARD)
-    rect_l(mut fb, f, x + w - 90, y + 12, 70, 32, COL_DARK)
-    if g.ending == END_STREAM { rect_l(mut fb, f, x + w - 70, y + 20, 16, 16, COL_PINK) }
-    if g.ending == END_DEMO { rect_l(mut fb, f, x + 110, y + 18, 40, 20, COL_GOLD) }
-    draw_text(mut fb, mut f, x + 100, y + 20, "HELIKEY", 2, COL_MUTED)
 }
 
 priv fn paint_about(mut fb: Vec<u8>, mut f: Frame, g: Game) {
