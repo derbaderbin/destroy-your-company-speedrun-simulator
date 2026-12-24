@@ -93,9 +93,17 @@ pub fn game_act(handle: u64, action: u32) -> u32 {
 pub fn game_pointer(handle: u64, kind: u32, x: i32, y: i32) -> u32 {
     let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
     defer { let _ = std.hot.try_box_put<App>(handle, move app) }
-    if kind == 2u32 {
+    if kind == 1u32 {
         let a = hit(app.frame, x, y)
-        if a != 0u8 {
+        if a == ACT_HOLD || (app.game.phase == PH_SLAM && a == ACT_SKILL) {
+            act(mut app.game, ACT_HOLD)
+            queue_sfx(mut app)
+        }
+    }
+    if kind == 2u32 {
+        if app.game.hold { act(mut app.game, ACT_RELEASE) }
+        let a = hit(app.frame, x, y)
+        if a != 0u8 && a != ACT_HOLD {
             act(mut app.game, a)
             if app.game.copied {
                 app.result = result_text(app.game)

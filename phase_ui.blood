@@ -46,9 +46,9 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
             button(mut fb, mut f, x, btn_y + (bh + 4) * 2, bw, bh, "C  RISKY INSTANT CUT", ACT_C, COL_PINK, COL_DARK)
         }
         PH_SLAM => {
-            let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "TAP IN THE GOLD WINDOW", 2, COL_DARK)
-            paint_needle(mut fb, f, x, btn_y, bw, g.needle)
-            button(mut fb, mut f, x, btn_y + 30, bw, bh + 8, "SLAM", ACT_SKILL, COL_PINK, COL_DARK)
+            let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "HOLD TO CUT. RELEASE IN GOLD.", 2, COL_DARK)
+            paint_slider(mut fb, f, x, btn_y, bw, g)
+            button(mut fb, mut f, x, btn_y + 30, bw, bh + 8, "HOLD TO CUT", ACT_HOLD, COL_PINK, COL_DARK)
         }
         PH_FLOOD => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "CATCH TICKETS IN THE GOLD", 2, COL_DARK)
@@ -113,6 +113,17 @@ priv fn card(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, titl
     rect_l(mut fb, f, x, y, w, h, COL_CREAM)
     rect_l(mut fb, f, x, y, w, text_h(2) + 8, COL_DARK)
     draw_text(mut fb, mut f, x + 8, y + 4, title, 2, COL_GOLD)
+}
+
+priv fn paint_slider(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, g: Game) {
+    rect_l(mut fb, f, x, y, w, 22, COL_PANEL)
+    let lo = slider_lo(g)
+    let hi = slider_hi(g)
+    let gold_x = x + (w * lo) / 100
+    let gold_w = (w * (hi - lo)) / 100
+    rect_l(mut fb, f, gold_x, y, gold_w, 22, COL_GOLD)
+    let nx = x + ((g.slider * w) / 100)
+    rect_l(mut fb, f, nx, y - 4, 4, 30, COL_PINK)
 }
 
 priv fn paint_needle(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, needle: u64) {

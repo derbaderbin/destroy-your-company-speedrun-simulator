@@ -49,6 +49,11 @@ priv fn run_act(mut g: Game, action: u8) {
     if action == ACT_MUTE { toggle_mute(mut g); return }
     if action == ACT_BACK { g.screen = SCR_TITLE; chirp(mut g, SFX_CLICK); return }
     g.actions += 1u64
+    if action == ACT_HOLD || (action == ACT_SKILL && g.phase == PH_SLAM) {
+        slider_hold(mut g)
+        return
+    }
+    if action == ACT_RELEASE { slider_release(mut g); return }
     match g.phase {
         PH_PITCH => pitch_act(mut g, action)
         PH_WORDS => words_act(mut g, action)

@@ -200,6 +200,43 @@ test "mute swallows sfx" {
     assert take_sfx(mut g) == SFX_NONE
 }
 
+fn slide_into_gold(mut g: Game) {
+    act(mut g, ACT_A)
+    act(mut g, ACT_HOLD)
+    let guard = 0u64
+    while g.phase == PH_SLAM && guard < 400u64 {
+        tick(mut g, 20)
+        if g.slider >= slider_lo(g) && g.slider <= slider_hi(g) {
+            act(mut g, ACT_RELEASE)
+        }
+        guard += 1u64
+    }
+}
+
+test "price slider miss costs time" {
+    let g = new_game(22, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_D)
+    tick(mut g, 10200)
+    act(mut g, ACT_A)
+    assert g.phase == PH_SLAM
+    act(mut g, ACT_HOLD)
+    tick(mut g, 80)
+    let before = g.time_ms
+    act(mut g, ACT_RELEASE)
+    assert g.phase == PH_SLAM
+    assert g.time_ms >= before + 1100u64
+}
+
+test "price slider release in gold undercuts" {
+    let g = new_game(23, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_D)
+    tick(mut g, 10200)
+    slide_into_gold(mut g)
+    assert (g.flags & FLAG_UNDERCUT) != 0u16
+}
+
 test "late hype word costs time" {
     let g = new_game(21, false, empty_save())
     act(mut g, ACT_ANY)

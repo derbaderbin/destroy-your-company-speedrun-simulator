@@ -11,6 +11,7 @@ pub fn tick(mut g: Game, dt_ms: u64) {
     g.needle = (g.time_ms / 6u64) % 200u64
     if !slam_hit(g) { g.armed = true }
     tick_words(mut g)
+    tick_slider(mut g, dt_ms)
     if g.phase == PH_BONUS && g.phase_ms < 1u64 {
         // bonus waits for a choice; the flood split already landed
     }

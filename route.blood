@@ -66,16 +66,12 @@ priv fn price_act(mut g: Game, action: u8) {
 priv fn slam_hit(g: Game) -> bool { g.needle >= 78u64 && g.needle <= 122u64 }
 
 priv fn slam_act(mut g: Game, action: u8) {
-    if action != ACT_SKILL && action != ACT_A { return }
-    if slam_hit(g) && g.armed {
-        g.armed = false
-        after_price(mut g, true)
-        g.commentary = 16u8
-    } else if !slam_hit(g) {
-        chirp(mut g, SFX_BAD)
-        g.commentary = 17u8
-        g.time_ms += 700u64
-        bump(mut g)
+    if action == ACT_HOLD || action == ACT_SKILL || action == ACT_A {
+        slider_hold(mut g)
+        return
+    }
+    if action == ACT_RELEASE {
+        slider_release(mut g)
     }
 }
 

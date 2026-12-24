@@ -35,6 +35,44 @@ pub fn tick_words(mut g: Game) {
     bump(mut g)
 }
 
+pub fn slider_lo(g: Game) -> i32 {
+    let tight = g.heat / 10
+    58 + tight
+}
+
+pub fn slider_hi(g: Game) -> i32 {
+    let tight = g.heat / 12
+    78 - tight
+}
+
+pub fn tick_slider(mut g: Game, dt_ms: u64) {
+    if g.phase != PH_SLAM || !g.hold { return }
+    let speed = if g.cat == CAT_TUTORIAL { 18 } else { 28 + g.heat / 8 }
+    g.slider += (speed * dt_ms.to_i32()) / 100
+    if g.slider > 100 { g.slider = 100 }
+}
+
+pub fn slider_hold(mut g: Game) {
+    if g.phase != PH_SLAM { return }
+    g.hold = true
+}
+
+pub fn slider_release(mut g: Game) {
+    if g.phase != PH_SLAM { return }
+    g.hold = false
+    if g.slider >= slider_lo(g) && g.slider <= slider_hi(g) {
+        after_price(mut g, true)
+        g.commentary = 16u8
+        chirp(mut g, SFX_GOLD)
+    } else {
+        chirp(mut g, SFX_BAD)
+        g.commentary = 17u8
+        g.time_ms += 1100u64
+        g.slider = 0
+        bump(mut g)
+    }
+}
+
 pub fn words_skill(mut g: Game, action: u8) {
     if action < ACT_W0 || action > ACT_W5 { return }
     let pick = (action - ACT_W0).to_u64()

@@ -208,6 +208,10 @@
     canvas.addEventListener("pointerup", function (ev) { onPointer(2, ev); });
     canvas.addEventListener("pointermove", function (ev) { if (ev.buttons) onPointer(0, ev); });
     window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", function (ev) {
+      if (!exp) return;
+      if (ev.key === " " || ev.key === "Enter") act(22);
+    });
     window.addEventListener("resize", function () {
       const s = bootSize();
       exp.game_resize(handle, s.w, s.h, dpr);
