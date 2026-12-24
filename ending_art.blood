@@ -52,10 +52,21 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
             epx(mut fb, f, x + 8, y + 8, w - 16, 8 * s, COL_PINK)
             draw_text(mut fb, mut f, x + 16, y + 8 + (8 * s - text_h(2)) / 2, "PUBLIC REPLY", 2, COL_DARK)
             founder(mut fb, f, x + 16, floor, s, 1u8, rgb(40u8, 70u8, 90u8))
-            ebubble(mut fb, mut f, x + 24 + 12 * s, y + 18 + 8 * s, w - 56 - 12 * s, "KINDLY DELETE THIS", COL_CREAM)
-            epx(mut fb, f, x + w - 20 - 16 * s, floor - 26 * s, 16 * s, 22 * s, COL_GOLD)
-            epx(mut fb, f, x + w - 16 - 12 * s, floor - 20 * s, 10 * s, 3 * s, COL_DARK)
-            epx(mut fb, f, x + w - 16 - 12 * s, floor - 14 * s, 8 * s, 3 * s, COL_DARK)
+            let bubble_x = x + 24 + 12 * s
+            let quote_w = 16 * s
+            let quote_x = x + w - 12 - quote_w
+            let bubble_w = quote_x - bubble_x - 12
+            ebubble(mut fb, mut f, bubble_x, y + 18 + 8 * s, bubble_w, "KINDLY DELETE THIS", COL_CREAM)
+            for i in 0..5 {
+                let fx = bubble_x + 8 + i.to_i32() * (10 * s)
+                if fx + 10 * s < quote_x - 8 {
+                    eface(mut fb, f, fx, floor - 28 * s, if s > 3 { 3 } else { 2 }, 2u8)
+                }
+            }
+            let quote_h = if 22 * s < floor - (y + 16 + 8 * s) { 22 * s } else { floor - (y + 16 + 8 * s) }
+            epx(mut fb, f, quote_x, floor - quote_h, quote_w, quote_h, COL_GOLD)
+            epx(mut fb, f, quote_x + 3 * s, floor - quote_h + 6 * s, 10 * s, 3 * s, COL_DARK)
+            epx(mut fb, f, quote_x + 3 * s, floor - quote_h + 12 * s, 8 * s, 3 * s, COL_DARK)
         }
         END_RATIO => {
             for i in 0..8 {
@@ -83,7 +94,8 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
             epx(mut fb, f, x + 16, y + 18, 20 * s, 12 * s, COL_CARD)
             epx(mut fb, f, x + 20, y + 22, 10 * s, 4 * s, COL_MUTED)
             epx(mut fb, f, x + 22 + 28 * s, y + h / 2 - 4, w / 4, 5 * s, COL_GOLD)
-            epx(mut fb, f, x + w - 20 - 8 * s, y + h / 2 - 16, 6 * s, 28 * s, COL_PINK)
+            let cable_h = if 22 * s < floor - (y + 14) { 22 * s } else { floor - (y + 14) }
+            epx(mut fb, f, x + w - 16 - 6 * s, floor - cable_h, 6 * s, cable_h, COL_PINK)
             founder(mut fb, f, x + 16, floor, s, 2u8, rgb(40u8, 70u8, 90u8))
             draw_text(mut fb, mut f, x + 28 + 12 * s, floor - 18 * s, "UNPLUGGED", 3, COL_INK)
         }
@@ -108,15 +120,16 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
             draw_text(mut fb, mut f, x + 24 + 12 * s, floor - 18 * s, "POST GONE", 3, COL_PINK)
         }
         END_HUNDRED => {
-            epx(mut fb, f, x + 12, y + 14, 14 * s, 22 * s, COL_DARK)
-            epx(mut fb, f, x + 12 + 16 * s, y + 20, 14 * s, 20 * s, COL_CARD)
-            epx(mut fb, f, x + 12 + 32 * s, y + 26, 14 * s, 18 * s, COL_PINK)
-            epx(mut fb, f, x + 16, y + 20, 7 * s, 3 * s, COL_GOLD)
-            epx(mut fb, f, x + 16 + 16 * s, y + 26, 7 * s, 3 * s, COL_GOLD)
-            epx(mut fb, f, x + 16 + 32 * s, y + 32, 7 * s, 3 * s, COL_GOLD)
-            epx(mut fb, f, x + 14, floor - 8 * s, 20 * s, 4 * s, COL_MUTED)
-            founder(mut fb, f, x + w - 16 - 12 * s, floor, s, 2u8, COL_PINK)
-            draw_text(mut fb, mut f, x + 16, floor - 12 * s, "BINDER FULL", 3, COL_GOLD)
+            let bw = if 14 * s < (w - 40) / 4 { 14 * s } else { (w - 40) / 4 }
+            epx(mut fb, f, x + 12, y + 14, bw, 18 * s, COL_DARK)
+            epx(mut fb, f, x + 16 + bw, y + 18, bw, 16 * s, COL_CARD)
+            epx(mut fb, f, x + 20 + bw * 2, y + 22, bw, 14 * s, COL_PINK)
+            epx(mut fb, f, x + 16, y + 20, bw / 2, 3 * s, COL_GOLD)
+            epx(mut fb, f, x + 20 + bw, y + 24, bw / 2, 3 * s, COL_GOLD)
+            epx(mut fb, f, x + 24 + bw * 2, y + 28, bw / 2, 3 * s, COL_GOLD)
+            founder(mut fb, f, x + 16, floor, s, 2u8, COL_PINK)
+            draw_text(mut fb, mut f, x + 28 + 12 * s, floor - 16 * s, "BINDER FULL", 3, COL_GOLD)
+            epx(mut fb, f, x + 28 + 12 * s, floor - 6 * s, 18 * s, 3 * s, COL_MUTED)
         }
         END_STATUS => {
             for i in 0..4 {
