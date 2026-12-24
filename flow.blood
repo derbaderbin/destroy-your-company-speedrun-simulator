@@ -10,6 +10,7 @@ pub fn tick(mut g: Game, dt_ms: u64) {
     g.skill_ms += dt_ms
     g.needle = (g.time_ms / 6u64) % 200u64
     if !slam_hit(g) { g.armed = true }
+    tick_words(mut g)
     if g.phase == PH_BONUS && g.phase_ms < 1u64 {
         // bonus waits for a choice; the flood split already landed
     }
@@ -96,6 +97,7 @@ priv fn after_pitch(mut g: Game, risky: bool) {
         g.commentary = 23u8
     } else {
         go_phase(mut g, PH_WORDS)
+        shuffle_words(mut g)
         g.commentary = 24u8
     }
 }

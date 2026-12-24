@@ -47,6 +47,13 @@ pub struct Game {
     flash: u64
     armed: bool
     binder_demo: bool
+    word_ord: [u64; 6]
+    hold: bool
+    slider: i32
+    ticket_i: u64
+    feed_live: u64
+    lights: u8
+    beat_i: u64
 }
 
 pub fn empty_save() -> Save {
@@ -98,6 +105,13 @@ pub fn new_game(seed: u64, reduced: bool, move save: Save) -> Game {
         flash: 0
         armed: true
         binder_demo: false
+        word_ord: [2u64, 0u64, 5u64, 1u64, 3u64, 4u64]
+        hold: false
+        slider: 0
+        ticket_i: 0
+        feed_live: 0
+        lights: 0u8
+        beat_i: 0
     }
 }
 

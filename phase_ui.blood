@@ -20,7 +20,9 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
             button(mut fb, mut f, x, btn_y + (bh + 4) * 3, bw, bh, "D  SKIP THE DECK", ACT_D, COL_LIME, COL_DARK)
         }
         PH_WORDS => {
-            let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "TAP THE NEXT HYPE WORD", 2, COL_DARK)
+            let left = if g.skill_ms >= word_limit(g) { 0u64 } else { word_limit(g) - g.skill_ms }
+            let prompt = "NEXT ${next_word_label(g)}  ${left / 1000u64}S"
+            let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, prompt, 2, COL_DARK)
             for i in 0..WORD_N {
                 let col = i % 3u64
                 let row_i = i / 3u64

@@ -22,18 +22,7 @@ priv fn pitch_act(mut g: Game, action: u8) {
 }
 
 priv fn words_act(mut g: Game, action: u8) {
-    if action < ACT_W0 || action > ACT_W5 { return }
-    let pick = (action - ACT_W0).to_u64()
-    if pick == word_need(g.word_i) {
-        g.word_i += 1u64
-        chirp(mut g, SFX_TICK)
-        if g.word_i >= 5u64 { after_words(mut g) }
-    } else {
-        chirp(mut g, SFX_BAD)
-        g.time_ms += 800u64
-        g.commentary = 28u8
-        bump(mut g)
-    }
+    words_skill(mut g, action)
 }
 
 priv fn mash_act(mut g: Game, action: u8) {

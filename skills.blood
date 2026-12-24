@@ -1,0 +1,52 @@
+/// Skill moments. Each one wants a different thumb or key motion.
+namespace speedrun
+
+pub fn word_need_g(g: Game, i: u64) -> u64 {
+    if i >= 6u64 { 0u64 } else { g.word_ord[i] }
+}
+
+pub fn word_limit(g: Game) -> u64 {
+    let base = if g.cat == CAT_TUTORIAL { 4200u64 } else if g.cat == CAT_HUNDRED { 2000u64 } else { 2400u64 }
+    let heat_cut = (g.heat / 8).to_u64() * 40u64
+    if base > heat_cut + 900u64 { base - heat_cut } else { 900u64 }
+}
+
+pub fn shuffle_words(mut g: Game) {
+    for i in 0..6u64 { g.word_ord[i] = i }
+    let n = 6u64
+    let i = n
+    while i > 1u64 {
+        i -= 1u64
+        let j = next_rng(mut g) % (i + 1u64)
+        let tmp = g.word_ord[i]
+        g.word_ord[i] = g.word_ord[j]
+        g.word_ord[j] = tmp
+    }
+}
+
+pub fn tick_words(mut g: Game) {
+    if g.phase != PH_WORDS { return }
+    if g.skill_ms < word_limit(g) { return }
+    chirp(mut g, SFX_BAD)
+    g.commentary = 35u8
+    g.time_ms += 1400u64
+    g.skill_ms = 0
+    g.hype = add_stat(g.hype, 0 - 4)
+    bump(mut g)
+}
+
+pub fn words_skill(mut g: Game, action: u8) {
+    if action < ACT_W0 || action > ACT_W5 { return }
+    let pick = (action - ACT_W0).to_u64()
+    if pick == word_need_g(g, g.word_i) {
+        g.word_i += 1u64
+        g.skill_ms = 0
+        chirp(mut g, SFX_TICK)
+        if g.word_i >= 5u64 { after_words(mut g) }
+    } else {
+        chirp(mut g, SFX_BAD)
+        g.time_ms += 900u64
+        g.commentary = 28u8
+        bump(mut g)
+    }
+}

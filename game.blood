@@ -233,6 +233,10 @@ pub fn word_need(i: u64) -> u64 {
     }
 }
 
+pub fn next_word_label(g: Game) -> str {
+    word_at(word_need_g(g, g.word_i))
+}
+
 
 pub fn take_sfx(mut g: Game) -> u8 {
     let s = g.last_sfx

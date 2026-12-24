@@ -1,9 +1,11 @@
 namespace speedrun
 
 fn tap_words(mut g: Game) {
-    for i in 0..5u64 {
-        let need = word_need(i)
+    let guard = 0u64
+    while g.phase == PH_WORDS && guard < 8u64 {
+        let need = word_need_g(g, g.word_i)
         act(mut g, ACT_W0 + need.to_u8())
+        guard += 1u64
     }
 }
 
@@ -196,6 +198,17 @@ test "mute swallows sfx" {
     act(mut g, ACT_MUTE)
     act(mut g, ACT_ANY)
     assert take_sfx(mut g) == SFX_NONE
+}
+
+test "late hype word costs time" {
+    let g = new_game(21, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_A)
+    assert g.phase == PH_WORDS
+    let before = g.time_ms
+    tick(mut g, word_limit(g) + 20u64)
+    assert g.phase == PH_WORDS
+    assert g.time_ms >= before + word_limit(g) + 1400u64
 }
 
 test "company stats move on launch" {
