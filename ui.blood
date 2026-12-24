@@ -94,7 +94,7 @@ priv fn paint_run(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     paint_splits_run(mut fb, mut f, g, lay)
     paint_phase(mut fb, mut f, g, lay)
     let comment_w = if portrait(f) { lw(f) - lay.pad * 2 - 108 } else { lw(f) - lay.pad * 2 }
-    rect_l(mut fb, f, lay.pad, lay.comment_y, comment_w, 44, COL_PANEL)
+    rect_l(mut fb, f, lay.pad, lay.comment_y, comment_w, 54, COL_PANEL)
     let _ = draw_text_wrap(mut fb, mut f, lay.pad + 8, lay.comment_y + 4, comment_w - 16, commentary_line(g), 2, COL_INK)
     let reset_x = if portrait(f) { lw(f) - lay.pad - 100 } else { lay.pad }
     let reset_y = if portrait(f) { lay.comment_y + 8 } else { lay.reset_y }

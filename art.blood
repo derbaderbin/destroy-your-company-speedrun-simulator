@@ -28,14 +28,14 @@ pub fn paint_office_art(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h
     draw_text(mut fb, mut f, x + 8, y + 3, "HELIKEY HQ", 2, COL_INK)
     let floor = y + h - 18
     pxr(mut fb, f, x + 2, floor, w - 4, 16, rgb(28u8, 16u8, 18u8))
-    let win_w = w / 5
-    let win_h = (h - head) / 3
-    paint_window(mut fb, f, x + 10, y + head + 8, win_w, win_h, st, g)
-    paint_neon(mut fb, mut f, x + w / 2 - 40, y + head + 8, st, g)
-    paint_rack(mut fb, f, x + w - 52, y + head + 28, floor - (y + head + 28), st, g)
-    paint_desk(mut fb, f, x + 16, floor, w / 3, st, g)
-    paint_founder(mut fb, f, x + 28, floor - 36, st, g)
-    paint_staff(mut fb, f, x + w / 3 + 8, floor - 28, st)
+    let win_w = w / 4
+    let win_h = (h - head) / 2
+    paint_window(mut fb, f, x + 12, y + head + 10, win_w, win_h, st, g)
+    paint_neon(mut fb, mut f, x + w / 2 - 40, y + head + 12, st, g)
+    paint_rack(mut fb, f, x + w - 58, y + head + 36, floor - (y + head + 36), st, g)
+    paint_desk(mut fb, f, x + 18, floor, w / 2, st, g)
+    paint_founder(mut fb, f, x + 36, floor - 58, st, g)
+    paint_staff(mut fb, f, x + w - 150, floor - 40, st)
     if st >= 3u8 { paint_smoke(mut fb, f, x + w - 48, y + head + 24, g) }
     if st >= 4u8 {
         pxr(mut fb, f, x + 12, floor - 6, 28, 6, COL_PINK)
@@ -89,29 +89,36 @@ priv fn paint_desk(mut fb: Vec<u8>, f: Frame, x: i32, floor: i32, dw: i32, st: u
 
 priv fn paint_founder(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, st: u8, g: Game) {
     let bob = if g.reduced { 0 } else { anim(g, 320).to_i32() % 2 }
-    pxr(mut fb, f, x, y + 8 + bob, 14, 16, rgb(40u8, 70u8, 90u8))
-    pxr(mut fb, f, x + 2, y + bob, 10, 10, rgb(232u8, 196u8, 160u8))
+    pxr(mut fb, f, x + 2, y + 16 + bob, 20, 22, rgb(40u8, 70u8, 90u8))
+    pxr(mut fb, f, x + 4, y + 38 + bob, 6, 8, COL_DARK)
+    pxr(mut fb, f, x + 14, y + 38 + bob, 6, 8, COL_DARK)
+    pxr(mut fb, f, x + 4, y + bob, 16, 16, rgb(232u8, 196u8, 160u8))
     if st == 0u8 {
-        pxr(mut fb, f, x + 4, y + 4 + bob, 2, 2, COL_DARK)
-        pxr(mut fb, f, x + 8, y + 4 + bob, 2, 2, COL_DARK)
-        pxr(mut fb, f, x + 4, y + 7 + bob, 6, 1, COL_PINK)
+        pxr(mut fb, f, x + 6, y + 6 + bob, 3, 3, COL_DARK)
+        pxr(mut fb, f, x + 13, y + 6 + bob, 3, 3, COL_DARK)
+        pxr(mut fb, f, x + 6, y + 12 + bob, 10, 2, COL_PINK)
     } else if st <= 2u8 {
-        pxr(mut fb, f, x + 4, y + 4 + bob, 2, 2, COL_DARK)
-        pxr(mut fb, f, x + 8, y + 4 + bob, 2, 2, COL_DARK)
-        pxr(mut fb, f, x + 5, y + 8 + bob, 4, 1, COL_DARK)
+        pxr(mut fb, f, x + 6, y + 6 + bob, 3, 3, COL_DARK)
+        pxr(mut fb, f, x + 13, y + 6 + bob, 3, 3, COL_DARK)
+        pxr(mut fb, f, x + 7, y + 13 + bob, 8, 2, COL_DARK)
     } else {
-        pxr(mut fb, f, x + 3, y + 3 + bob, 3, 2, COL_DARK)
-        pxr(mut fb, f, x + 8, y + 3 + bob, 3, 2, COL_DARK)
-        pxr(mut fb, f, x + 4, y + 8 + bob, 6, 2, COL_PINK)
+        pxr(mut fb, f, x + 5, y + 5 + bob, 4, 3, COL_DARK)
+        pxr(mut fb, f, x + 13, y + 5 + bob, 4, 3, COL_DARK)
+        pxr(mut fb, f, x + 6, y + 13 + bob, 10, 3, COL_PINK)
     }
 }
 
 priv fn paint_staff(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, st: u8) {
     let n = if st == 0u8 { 3i32 } else if st == 1u8 { 2i32 } else if st == 2u8 { 1i32 } else { 0i32 }
     for i in 0..n {
-        let sx = x + i * 16
-        pxr(mut fb, f, sx, y + 6, 10, 14, if i == 1 { COL_PINK } else { COL_GOLD })
-        pxr(mut fb, f, sx + 2, y, 6, 6, rgb(232u8, 196u8, 160u8))
+        let sx = x + i * 22
+        let shirt = if i == 1 { COL_PINK } else if i == 2 { COL_LIME } else { COL_GOLD }
+        pxr(mut fb, f, sx + 4, y, 12, 12, rgb(232u8, 196u8, 160u8))
+        pxr(mut fb, f, sx + 7, y + 4, 2, 2, COL_DARK)
+        pxr(mut fb, f, sx + 11, y + 4, 2, 2, COL_DARK)
+        pxr(mut fb, f, sx, y + 13, 20, 18, shirt)
+        pxr(mut fb, f, sx + 3, y + 31, 5, 8, COL_DARK)
+        pxr(mut fb, f, sx + 12, y + 31, 5, 8, COL_DARK)
     }
 }
 
