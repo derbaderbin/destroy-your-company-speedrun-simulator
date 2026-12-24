@@ -33,6 +33,7 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
         }
         PH_LAUNCH => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "POST IS LIVE. ONE PREPAID KEY. 105 MODELS. MAYBE.", 2, COL_DARK)
+            button(mut fb, mut f, x, btn_y, bw, bh + 8, "SHIP THE POST", ACT_A, COL_LIME, COL_DARK)
         }
         PH_MASH => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "MASH. MAKE THE TOKENS LOOK REAL.", 2, COL_DARK)

@@ -40,9 +40,10 @@ fn clear_status(mut g: Game) {
 }
 
 fn play_tutorial(mut g: Game) {
+    tick(mut g, 40)
     act(mut g, ACT_A)
     tap_words(mut g)
-    tick(mut g, 6200)
+    act(mut g, ACT_A)
     act(mut g, ACT_C)
     slam_until(mut g, 3)
     act(mut g, ACT_A)
@@ -89,7 +90,7 @@ test "ratio route is a distinct ending" {
     let g = new_game(3, false, empty_save())
     act(mut g, ACT_ANY)
     act(mut g, ACT_D)
-    tick(mut g, 10200)
+    act(mut g, ACT_A)
     act(mut g, ACT_C)
     slam_until(mut g, 5)
     act(mut g, ACT_A)
@@ -106,7 +107,7 @@ test "silent delete skips the spiral" {
     let g = new_game(4, false, empty_save())
     act(mut g, ACT_ANY)
     act(mut g, ACT_D)
-    tick(mut g, 10200)
+    act(mut g, ACT_A)
     act(mut g, ACT_C)
     slam_until(mut g, 5)
     act(mut g, ACT_A)
@@ -122,7 +123,10 @@ test "demo mash then unplug" {
     act(mut g, ACT_ANY)
     act(mut g, ACT_C)
     assert g.phase == PH_MASH
-    for _ in 0..MASH_NEED { act(mut g, ACT_SKILL) }
+    for _ in 0..MASH_NEED {
+        tick(mut g, 100)
+        act(mut g, ACT_SKILL)
+    }
     act(mut g, ACT_C)
     slam_until(mut g, 5)
     act(mut g, ACT_A)
@@ -228,7 +232,7 @@ test "founder stream uses a rhythm finish" {
     let g = new_game(26, false, empty_save())
     act(mut g, ACT_ANY)
     act(mut g, ACT_D)
-    tick(mut g, 10200)
+    act(mut g, ACT_A)
     act(mut g, ACT_C)
     slam_until(mut g, 5)
     act(mut g, ACT_A)
@@ -246,7 +250,7 @@ test "stuck reply costs time" {
     let g = new_game(25, false, empty_save())
     act(mut g, ACT_ANY)
     act(mut g, ACT_D)
-    tick(mut g, 10200)
+    act(mut g, ACT_A)
     act(mut g, ACT_C)
     slam_until(mut g, 5)
     act(mut g, ACT_A)
@@ -262,7 +266,7 @@ test "wrong ticket sort costs time" {
     let g = new_game(24, false, empty_save())
     act(mut g, ACT_ANY)
     act(mut g, ACT_D)
-    tick(mut g, 10200)
+    act(mut g, ACT_A)
     act(mut g, ACT_C)
     assert g.phase == PH_FLOOD
     let want = ticket_refund(g.ticket_i + g.seed)
@@ -275,7 +279,7 @@ test "price slider miss costs time" {
     let g = new_game(22, false, empty_save())
     act(mut g, ACT_ANY)
     act(mut g, ACT_D)
-    tick(mut g, 10200)
+    act(mut g, ACT_A)
     act(mut g, ACT_A)
     assert g.phase == PH_SLAM
     act(mut g, ACT_HOLD)
@@ -290,7 +294,7 @@ test "price slider release in gold undercuts" {
     let g = new_game(23, false, empty_save())
     act(mut g, ACT_ANY)
     act(mut g, ACT_D)
-    tick(mut g, 10200)
+    act(mut g, ACT_A)
     slide_into_gold(mut g)
     assert (g.flags & FLAG_UNDERCUT) != 0u16
 }

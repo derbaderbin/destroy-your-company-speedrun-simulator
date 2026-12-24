@@ -15,11 +15,6 @@ pub fn tick(mut g: Game, dt_ms: u64) {
     if g.phase == PH_BONUS && g.phase_ms < 1u64 {
         // bonus waits for a choice; the flood split already landed
     }
-    if g.phase == PH_LAUNCH && g.phase_ms >= dwell(g) {
-        mark_split(mut g)
-        go_phase(mut g, PH_PRICE)
-        g.commentary = 6u8
-    }
     if g.phase == PH_MASH && g.skill_ms >= 9000u64 && g.mash < mash_need(g) {
         chirp(mut g, SFX_BAD)
         g.commentary = 11u8

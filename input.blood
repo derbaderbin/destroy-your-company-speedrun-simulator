@@ -57,7 +57,7 @@ priv fn run_act(mut g: Game, action: u8) {
     match g.phase {
         PH_PITCH => pitch_act(mut g, action)
         PH_WORDS => words_act(mut g, action)
-        PH_LAUNCH => ()
+        PH_LAUNCH => launch_act(mut g, action)
         PH_PRICE => price_act(mut g, action)
         PH_SLAM => slam_act(mut g, action)
         PH_FLOOD => flood_act(mut g, action)

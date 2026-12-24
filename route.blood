@@ -21,12 +21,27 @@ priv fn pitch_act(mut g: Game, action: u8) {
     }
 }
 
+priv fn launch_act(mut g: Game, action: u8) {
+    if action != ACT_A && action != ACT_SKILL { return }
+    mark_split(mut g)
+    go_phase(mut g, PH_PRICE)
+    g.commentary = 6u8
+    chirp(mut g, SFX_CLICK)
+}
+
 priv fn words_act(mut g: Game, action: u8) {
     words_skill(mut g, action)
 }
 
 priv fn mash_act(mut g: Game, action: u8) {
     if action != ACT_SKILL && action != ACT_A { return }
+    if g.skill_ms < 90u64 {
+        chirp(mut g, SFX_BAD)
+        g.time_ms += 250u64
+        bump(mut g)
+        return
+    }
+    g.skill_ms = 0
     g.mash += 1u64
     chirp(mut g, SFX_TICK)
     if g.mash >= mash_need(g) {

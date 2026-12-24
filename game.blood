@@ -172,16 +172,18 @@ priv fn finish(mut g: Game, ending: u8) {
         while g.split_i < SPLIT_N {
             g.splits[g.split_i] = g.time_ms
             let gi = gold_index(g.cat, g.split_i)
-            if g.save.gold[gi] == 0u64 || g.time_ms < g.save.gold[gi] {
-                g.save.gold[gi] = g.time_ms
+            let stamp = if g.time_ms == 0u64 { 1u64 } else { g.time_ms }
+            if g.save.gold[gi] == 0u64 || stamp < g.save.gold[gi] {
+                g.save.gold[gi] = stamp
             }
             g.split_i += 1u64
         }
     }
     g.save.runs += 1u64
     let pb = pb_of(g.save, g.cat)
-    if pb == 0u64 || g.time_ms < pb {
-        g.save = set_pb(mut g.save, g.cat, g.time_ms)
+    let stamp = if g.time_ms == 0u64 { 1u64 } else { g.time_ms }
+    if pb == 0u64 || stamp < pb {
+        g.save = set_pb(mut g.save, g.cat, stamp)
         g.new_pb = true
         chirp(mut g, SFX_GOLD)
     } else {
@@ -190,14 +192,6 @@ priv fn finish(mut g: Game, ending: u8) {
     }
     g.commentary = 8u8
     bump(mut g)
-}
-
-priv fn dwell(g: Game) -> u64 {
-    if g.cat == CAT_TUTORIAL { 6000u64 } else if g.cat == CAT_HUNDRED { 12000u64 } else { 10000u64 }
-}
-
-priv fn heat_wait(g: Game) -> u64 {
-    if g.cat == CAT_TUTORIAL { 36000u64 } else if g.cat == CAT_HUNDRED { 100000u64 } else { 90000u64 }
 }
 
 pub fn start_run(mut g: Game, cat: u8) {
@@ -212,7 +206,7 @@ pub fn start_run(mut g: Game, cat: u8) {
     g.screen = SCR_RUN
     g.cat = cat
     g.phase = PH_PITCH
-    g.event_id = (next_rng(mut g) % 3u64).to_u8()
+    g.event_id = (next_rng(mut g) % 4u64).to_u8()
     g.commentary = 3u8
     chirp(mut g, SFX_CLICK)
 }
