@@ -314,7 +314,7 @@ pub fn real_life_label() -> str {
 }
 
 pub fn format_delta(now: u64, gold: u64) -> str {
-    if gold == 0u64 { return "-" }
+    if gold == 0u64 { return "FIRST" }
     if now == gold { return "GOLD" }
     if now < gold {
         let d = gold - now
@@ -429,6 +429,10 @@ priv fn finish(mut g: Game, ending: u8) {
     if g.split_i < SPLIT_N {
         while g.split_i < SPLIT_N {
             g.splits[g.split_i] = g.time_ms
+            let gi = gold_index(g.cat, g.split_i)
+            if g.save.gold[gi] == 0u64 || g.time_ms < g.save.gold[gi] {
+                g.save.gold[gi] = g.time_ms
+            }
             g.split_i += 1u64
         }
     }

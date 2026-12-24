@@ -14,12 +14,22 @@ pub struct Btn {
     live: bool
 }
 
+@derive(Copy)
+pub struct TextBox {
+    x: i32
+    y: i32
+    w: i32
+    h: i32
+}
+
 pub struct Frame {
     w: i32
     h: i32
     scale: i32
     btn_n: u64
     btns: [Btn; 24]
+    track: bool
+    boxes: Vec<TextBox>
 }
 
 pub const COL_BG: Color = Color { r: 18u8, g: 8u8, b: 12u8 }
@@ -43,7 +53,68 @@ pub fn empty_frame(w: i32, h: i32, scale: i32) -> Frame {
         scale: sc
         btn_n: 0
         btns: [Btn { x: 0, y: 0, w: 0, h: 0, act: 0u8, live: false }; 24]
+        track: false
+        boxes: []
     }
+}
+
+pub fn enable_track(mut f: Frame) {
+    f.track = true
+    f.boxes.clear()
+}
+
+pub fn text_scale(scale: i32) -> i32 {
+    if scale < 2 { 2 } else { scale }
+}
+
+/// Glyphs are 7 rows tall. Layout must use this, not a guessed pixel height.
+pub fn text_h(scale: i32) -> i32 { 7 * text_scale(scale) }
+
+pub fn note_text(mut f: Frame, x: i32, y: i32, w: i32, h: i32) {
+    if !f.track { return }
+    if w <= 0 || h <= 0 { return }
+    f.boxes.push(TextBox { x, y, w, h })
+}
+
+pub fn boxes_overlap(a: TextBox, b: TextBox) -> bool {
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+}
+
+pub fn first_overlap(f: Frame) -> i32 {
+    let n = f.boxes.len()
+    for i in 0..n {
+        for j in (i + 1u64)..n {
+            if boxes_overlap(f.boxes[i], f.boxes[j]) { return i.to_i32() }
+        }
+    }
+    0 - 1
+}
+
+pub fn boxes_on_screen(f: Frame) -> bool {
+    let ww = lw(f)
+    let hh = lh(f)
+    for i in 0..f.boxes.len() {
+        let b = f.boxes[i]
+        if b.x < 0 || b.y < 0 || b.x + b.w > ww || b.y + b.h > hh { return false }
+    }
+    true
+}
+
+pub fn text_hits_button(f: Frame) -> bool {
+    let sc = if f.scale < 1 { 1 } else { f.scale }
+    for i in 0..f.boxes.len() {
+        let t = f.boxes[i]
+        for j in 0..f.btn_n {
+            let b = f.btns[j]
+            if !b.live { continue }
+            let br = TextBox { x: b.x / sc, y: b.y / sc, w: b.w / sc, h: b.h / sc }
+            let cx = t.x + t.w / 2
+            let cy = t.y + t.h / 2
+            let inside = cx >= br.x && cx < br.x + br.w && cy >= br.y && cy < br.y + br.h
+            if !inside && boxes_overlap(t, br) { return true }
+        }
+    }
+    false
 }
 
 pub fn lw(f: Frame) -> i32 { f.w / f.scale }
@@ -104,11 +175,12 @@ pub fn rect_line(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, h: i32, c: C
 }
 
 pub fn text_w(s: str, scale: i32) -> i32 {
-    s.len().to_i32() * 6 * scale
+    s.len().to_i32() * 6 * text_scale(scale)
 }
 
-pub fn draw_text(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: str, scale: i32, c: Color) {
-    let sc = (if scale < 2 { 2 } else { scale }) * f.scale
+pub fn draw_text(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, s: str, scale: i32, c: Color) {
+    let sc = text_scale(scale) * f.scale
+    note_text(mut f, x, y, text_w(s, scale), text_h(scale))
     let cx = px(f, x)
     let cy = px(f, y)
     for i in 0..s.len() {
@@ -126,8 +198,8 @@ pub fn draw_text(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: str, scale: i32, 
     }
 }
 
-pub fn draw_text_wrap(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, max_w: i32, s: str, scale: i32, c: Color) -> i32 {
-    let sc = if scale < 2 { 2 } else { scale }
+pub fn draw_text_wrap(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, max_w: i32, s: str, scale: i32, c: Color) -> i32 {
+    let sc = text_scale(scale)
     let cols = if max_w < 6 * sc { 1 } else { max_w / (6 * sc) }
     let line = ""
     let word = ""
@@ -137,8 +209,8 @@ pub fn draw_text_wrap(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, max_w: i32, s: 
         if ch == 10u8 || ch == 32u8 {
             if !word.is_empty() {
                 if !line.is_empty() && line.len() + 1u64 + word.len() > cols.to_u64() {
-                    draw_text(mut fb, f, x, cy, line, sc, c)
-                    cy += 8 * sc + 4
+                    draw_text(mut fb, mut f, x, cy, line, sc, c)
+                    cy += text_h(sc) + 6
                     line = ""
                 }
                 if !line.is_empty() { line.push(" ") }
@@ -146,8 +218,8 @@ pub fn draw_text_wrap(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, max_w: i32, s: 
                 word = ""
             }
             if ch == 10u8 {
-                draw_text(mut fb, f, x, cy, line, sc, c)
-                cy += 8 * sc + 4
+                draw_text(mut fb, mut f, x, cy, line, sc, c)
+                cy += text_h(sc) + 6
                 line = ""
             }
         } else {
@@ -158,16 +230,16 @@ pub fn draw_text_wrap(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, max_w: i32, s: 
     }
     if !word.is_empty() {
         if !line.is_empty() && line.len() + 1u64 + word.len() > cols.to_u64() {
-            draw_text(mut fb, f, x, cy, line, sc, c)
-            cy += 8 * sc + 4
+            draw_text(mut fb, mut f, x, cy, line, sc, c)
+            cy += text_h(sc) + 6
             line = ""
         }
         if !line.is_empty() { line.push(" ") }
         line.push(word)
     }
     if !line.is_empty() {
-        draw_text(mut fb, f, x, cy, line, sc, c)
-        cy += 8 * sc + 4
+        draw_text(mut fb, mut f, x, cy, line, sc, c)
+        cy += text_h(sc) + 6
     }
     cy
 }
@@ -196,7 +268,7 @@ pub fn button(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, lab
     let tw = text_w(label, 2)
     let tx = x + (w - tw) / 2
     let ty = y + (h - 14) / 2
-    draw_text(mut fb, f, tx, ty, label, 2, ink)
+    draw_text(mut fb, mut f, tx, ty, label, 2, ink)
     add_btn(mut f, x, y, w, h, act)
 }
 

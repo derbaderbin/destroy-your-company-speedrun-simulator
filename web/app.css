@@ -25,6 +25,8 @@ main {
 canvas#game {
   width: auto;
   height: auto;
+  max-width: 100vw;
+  max-height: 100dvh;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   background: #12080c;

@@ -1,0 +1,101 @@
+/// Measured layout. Positions come from text_h, never from guessed glyph sizes.
+namespace speedrun
+
+pub fn portrait(f: Frame) -> bool { lh(f) > lw(f) }
+
+pub fn gap() -> i32 { 6 }
+
+pub fn row(scale: i32) -> i32 { text_h(scale) + gap() }
+
+pub fn pad_of(f: Frame) -> i32 { if portrait(f) { 10 } else { 16 } }
+
+pub fn chrome_h() -> i32 { 40 }
+
+pub struct RunLay {
+    pad: i32
+    header_y: i32
+    meter_y: i32
+    meter_row: i32
+    office_x: i32
+    office_y: i32
+    office_w: i32
+    office_h: i32
+    split_x: i32
+    split_y: i32
+    split_n: i32
+    phase_x: i32
+    phase_y: i32
+    phase_w: i32
+    phase_h: i32
+    comment_y: i32
+    reset_y: i32
+}
+
+pub fn run_lay(f: Frame) -> RunLay {
+    let pad = pad_of(f)
+    let w = lw(f)
+    let h = lh(f)
+    let header_y = 10
+    let meter_y = header_y + row(2) + text_h(3) + gap() + row(2)
+    let meter_row = text_h(2) + 8
+    let reset_y = h - 36
+    let comment_y = reset_y - gap() - 64
+    if portrait(f) {
+        let office_y = meter_y + meter_row * 4 + gap()
+        let office_h = if h >= 760 { 88 } else { 64 }
+        let split_y = office_y + office_h + gap()
+        let split_n = 2
+        let phase_y = split_y + row(2) + split_n * row(2) + gap()
+        let phase_h = comment_y - gap() - phase_y
+        RunLay {
+            pad
+            header_y
+            meter_y
+            meter_row
+            office_x: pad
+            office_y
+            office_w: w - pad * 2
+            office_h
+            split_x: pad
+            split_y
+            split_n
+            phase_x: pad
+            phase_y
+            phase_w: w - pad * 2
+            phase_h
+            comment_y
+            reset_y
+        }
+    } else {
+        let left_w = w / 2 - pad - 8
+        let office_y = meter_y + meter_row * 4 + gap()
+        let office_h = comment_y - gap() - office_y
+        let split_y = meter_y
+        let split_n = 8
+        let phase_y = split_y + row(2) + 8 * 22 + gap()
+        let phase_h = comment_y - gap() - phase_y
+        RunLay {
+            pad
+            header_y
+            meter_y
+            meter_row
+            office_x: pad
+            office_y
+            office_w: left_w
+            office_h
+            split_x: w / 2 + 8
+            split_y
+            split_n
+            phase_x: w / 2 + 8
+            phase_y
+            phase_w: w / 2 - pad - 8
+            phase_h
+            comment_y
+            reset_y
+        }
+    }
+}
+
+pub fn split_col_time(x: i32) -> i32 { x + text_w("COLLAPSE", 2) + 12 }
+
+pub fn split_col_delta(x: i32) -> i32 { split_col_time(x) + text_w("0:00.000", 2) + 12 }

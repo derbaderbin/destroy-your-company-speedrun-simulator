@@ -3,6 +3,7 @@ namespace speedrun
 
 pub fn paint(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     clear_btns(mut f)
+    if f.track { f.boxes.clear() }
     fill(mut fb, f, COL_BG)
     rect_l(mut fb, f, 0, 0, lw(f), 6, COL_PINK)
     rect_l(mut fb, f, 0, lh(f) - 6, lw(f), 6, COL_LIME)
@@ -16,309 +17,240 @@ pub fn paint(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     paint_chrome(mut fb, mut f, g)
 }
 
-priv fn portrait(f: Frame) -> bool { lh(f) > lw(f) }
-
 priv fn paint_chrome(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     let mute = if g.mute { "MUTED" } else { "SOUND" }
-    button(mut fb, mut f, lw(f) - 118, 14, 104, 36, mute, ACT_MUTE, COL_CARD, COL_INK)
+    button(mut fb, mut f, lw(f) - 112, 10, 100, 32, mute, ACT_MUTE, COL_CARD, COL_INK)
 }
 
 priv fn paint_title(mut fb: Vec<u8>, mut f: Frame, g: Game) {
-    let pad = 16
+    let pad = pad_of(f)
     let w = lw(f)
     let h = lh(f)
-    draw_text(mut fb, f, pad, 22, "DESTROY YOUR", 3, COL_PINK)
-    draw_text(mut fb, f, pad, 50, "COMPANY", 4, COL_LIME)
-    draw_text(mut fb, f, pad, 88, "SPEEDRUN SIMULATOR", 2, COL_GOLD)
-    draw_text(mut fb, f, pad, 112, "HELIKEY  PARODY RUN", 2, COL_MUTED)
-    paint_office(mut fb, f, pad, 136, w - pad * 2, if portrait(f) { 92 } else { 78 }, g)
-    let y = if portrait(f) { 240 } else { 214 }
-    let bw = w - pad * 2
-    let bh = if portrait(f) { 48 } else { 40 }
-    let gap = if portrait(f) { 56 } else { 46 }
-    button(mut fb, mut f, pad, y, bw, bh, "TUTORIAL", ACT_TUTORIAL, COL_PINK, COL_DARK)
-    button(mut fb, mut f, pad, y + gap, bw, bh, "ANY%  COLLAPSE FAST", ACT_ANY, COL_LIME, COL_DARK)
-    button(mut fb, mut f, pad, y + gap * 2, bw, bh, "100%  EVERY SCANDAL", ACT_HUNDRED, COL_GOLD, COL_DARK)
-    button(mut fb, mut f, pad, y + gap * 3, bw, bh - 4, "INSPIRED BY", ACT_ABOUT, COL_CARD, COL_INK)
-    let pb_y = y + gap * 3 + bh + 10
-    draw_text(mut fb, f, pad, pb_y, "PERSONAL BESTS", 2, COL_INK)
-    if !portrait(f) {
-        draw_pb(mut fb, f, pad, pb_y + 22, "TUTORIAL", pb_of(g.save, CAT_TUTORIAL))
-        draw_pb(mut fb, f, pad + 250, pb_y + 22, "ANY%", pb_of(g.save, CAT_ANY))
-        draw_pb(mut fb, f, pad + 500, pb_y + 22, "100%", pb_of(g.save, CAT_HUNDRED))
-    }
+    let y = 14
+    draw_text(mut fb, mut f, pad, y, "DESTROY YOUR", 3, COL_PINK)
+    let y = y + text_h(3) + gap()
+    draw_text(mut fb, mut f, pad, y, "COMPANY", 4, COL_LIME)
+    let y = y + text_h(4) + gap()
+    draw_text(mut fb, mut f, pad, y, "SPEEDRUN SIMULATOR", 2, COL_GOLD)
+    let y = y + row(2)
+    draw_text(mut fb, mut f, pad, y, "HELIKEY  PARODY RUN", 2, COL_MUTED)
+    let office_y = y + row(2)
     if portrait(f) {
-        draw_pb(mut fb, f, pad, pb_y + 22, "TUTORIAL", pb_of(g.save, CAT_TUTORIAL))
-        draw_pb(mut fb, f, pad, pb_y + 44, "ANY%", pb_of(g.save, CAT_ANY))
-        draw_pb(mut fb, f, pad, pb_y + 66, "100%", pb_of(g.save, CAT_HUNDRED))
-        draw_text(mut fb, f, pad, pb_y + 94, real_life_label(), 2, COL_GOLD)
-        draw_text(mut fb, f, pad, pb_y + 116, "MEDALS ARE THE REAL RACE", 2, COL_MUTED)
+        let office_h = if h >= 760 { 140 } else { 108 }
+        paint_office(mut fb, mut f, pad, office_y, w - pad * 2, office_h, g)
+        let btn_y = office_y + office_h + gap() + 4
+        let bw = w - pad * 2
+        let bh = 44
+        let step = bh + 8
+        button(mut fb, mut f, pad, btn_y, bw, bh, "TUTORIAL", ACT_TUTORIAL, COL_PINK, COL_DARK)
+        button(mut fb, mut f, pad, btn_y + step, bw, bh, "ANY%  COLLAPSE FAST", ACT_ANY, COL_LIME, COL_DARK)
+        button(mut fb, mut f, pad, btn_y + step * 2, bw, bh, "100%  EVERY SCANDAL", ACT_HUNDRED, COL_GOLD, COL_DARK)
+        button(mut fb, mut f, pad, btn_y + step * 3, bw, bh - 4, "INSPIRED BY", ACT_ABOUT, COL_CARD, COL_INK)
+        let pb_y = btn_y + step * 3 + bh + 8
+        draw_text(mut fb, mut f, pad, pb_y, "PERSONAL BESTS", 2, COL_INK)
+        draw_pb(mut fb, mut f, pad, pb_y + row(2), "TUTORIAL", pb_of(g.save, CAT_TUTORIAL))
+        draw_pb(mut fb, mut f, pad, pb_y + row(2) * 2, "ANY%", pb_of(g.save, CAT_ANY))
+        draw_pb(mut fb, mut f, pad, pb_y + row(2) * 3, "100%", pb_of(g.save, CAT_HUNDRED))
+        draw_text(mut fb, mut f, pad, pb_y + row(2) * 4 + 4, real_life_label(), 2, COL_GOLD)
+        draw_text(mut fb, mut f, pad, pb_y + row(2) * 5 + 4, "MEDALS ARE THE REAL RACE", 2, COL_MUTED)
     } else {
-        draw_text(mut fb, f, pad, pb_y + 48, real_life_label(), 2, COL_GOLD)
-        draw_text(mut fb, f, pad + 280, pb_y + 48, "MEDALS ARE THE REAL RACE", 2, COL_MUTED)
+        let left_w = w / 2 - pad - 8
+        let office_h = h - office_y - 16
+        paint_office(mut fb, mut f, pad, office_y, left_w, office_h, g)
+        let rx = w / 2 + 8
+        let bw = w / 2 - pad - 8
+        let btn_y = office_y
+        let bh = 44
+        let step = bh + 10
+        button(mut fb, mut f, rx, btn_y, bw, bh, "TUTORIAL", ACT_TUTORIAL, COL_PINK, COL_DARK)
+        button(mut fb, mut f, rx, btn_y + step, bw, bh, "ANY%  COLLAPSE FAST", ACT_ANY, COL_LIME, COL_DARK)
+        button(mut fb, mut f, rx, btn_y + step * 2, bw, bh, "100%  EVERY SCANDAL", ACT_HUNDRED, COL_GOLD, COL_DARK)
+        button(mut fb, mut f, rx, btn_y + step * 3, bw, bh - 4, "INSPIRED BY", ACT_ABOUT, COL_CARD, COL_INK)
+        let pb_y = btn_y + step * 3 + bh + 16
+        draw_text(mut fb, mut f, rx, pb_y, "PERSONAL BESTS", 2, COL_INK)
+        draw_pb(mut fb, mut f, rx, pb_y + row(2), "TUTORIAL", pb_of(g.save, CAT_TUTORIAL))
+        draw_pb(mut fb, mut f, rx, pb_y + row(2) * 2, "ANY%", pb_of(g.save, CAT_ANY))
+        draw_pb(mut fb, mut f, rx, pb_y + row(2) * 3, "100%", pb_of(g.save, CAT_HUNDRED))
+        draw_text(mut fb, mut f, rx, pb_y + row(2) * 4 + 8, real_life_label(), 2, COL_GOLD)
+        draw_text(mut fb, mut f, rx, pb_y + row(2) * 5 + 8, "MEDALS ARE THE REAL RACE", 2, COL_MUTED)
     }
-    let _ = h
 }
 
-priv fn draw_pb(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, name: str, ms: u64) {
-    draw_text(mut fb, f, x, y, name, 2, COL_MUTED)
+priv fn draw_pb(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, name: str, ms: u64) {
+    draw_text(mut fb, mut f, x, y, name, 2, COL_MUTED)
     let t = if ms == 0u64 { "--:--.---" } else { format_time(ms) }
-    draw_text(mut fb, f, x + 120, y, t, 2, COL_LIME)
+    draw_text(mut fb, mut f, x + text_w("TUTORIAL", 2) + 12, y, t, 2, COL_LIME)
 }
 
 priv fn paint_run(mut fb: Vec<u8>, mut f: Frame, g: Game) {
-    let pad = 12
-    let w = lw(f)
-    let h = lh(f)
+    let lay = run_lay(f)
     let shake = if g.reduced { 0 } else { (g.shake / 40u64).to_i32() }
-    draw_text(mut fb, f, pad + shake, 16, cat_name(g.cat), 2, COL_GOLD)
-    draw_text(mut fb, f, pad, 38, format_time(g.time_ms), 3, COL_LIME)
-    draw_text(mut fb, f, pad, 68, real_life_label(), 2, COL_MUTED)
-    let mw = if portrait(f) { w - pad * 2 } else { w / 2 - 24 }
-    paint_meters(mut fb, f, pad, 92, mw, g)
-    if portrait(f) {
-        paint_office(mut fb, f, pad, 176, w - pad * 2, 56, g)
-        paint_splits_compact(mut fb, f, g, pad, 238)
-        paint_phase(mut fb, mut f, g, pad, 410)
-    } else {
-        paint_office(mut fb, f, pad, 176, w / 2 - 20, 200, g)
-        paint_splits(mut fb, f, g, w / 2 + 8, 92)
-        paint_phase(mut fb, mut f, g, pad, 300)
-    }
-    let cy = h - 78
-    rect_l(mut fb, f, pad, cy, w - pad * 2, 58, COL_PANEL)
-    let _ = draw_text_wrap(mut fb, f, pad + 8, cy + 8, w - pad * 2 - 16, commentary_line(g), 2, COL_INK)
-    button(mut fb, mut f, pad, h - 118, 100, 32, "RESET", ACT_RESET, COL_CARD, COL_PINK)
+    draw_text(mut fb, mut f, lay.pad + shake, lay.header_y, cat_name(g.cat), 2, COL_GOLD)
+    draw_text(mut fb, mut f, lay.pad, lay.header_y + row(2), format_time(g.time_ms), 3, COL_LIME)
+    draw_text(mut fb, mut f, lay.pad, lay.header_y + row(2) + text_h(3) + gap(), real_life_label(), 2, COL_MUTED)
+    let mw = if portrait(f) { lw(f) - lay.pad * 2 } else { lw(f) / 2 - 24 }
+    paint_meters(mut fb, mut f, lay.pad, lay.meter_y, mw, lay.meter_row, g)
+    paint_office(mut fb, mut f, lay.office_x, lay.office_y, lay.office_w, lay.office_h, g)
+    paint_splits_run(mut fb, mut f, g, lay)
+    paint_phase(mut fb, mut f, g, lay)
+    rect_l(mut fb, f, lay.pad, lay.comment_y, lw(f) - lay.pad * 2, 64, COL_PANEL)
+    let _ = draw_text_wrap(mut fb, mut f, lay.pad + 8, lay.comment_y + 6, lw(f) - lay.pad * 2 - 16, commentary_line(g), 2, COL_INK)
+    button(mut fb, mut f, lay.pad, lay.reset_y, 100, 28, "RESET", ACT_RESET, COL_CARD, COL_PINK)
 }
 
-priv fn paint_meters(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, g: Game) {
-    meter(mut fb, f, x, y, w, "CASH", g.cash, COL_GOLD)
-    meter(mut fb, f, x, y + 20, w, "HYPE", g.hype, COL_PINK)
-    meter(mut fb, f, x, y + 40, w, "TRUST", g.trust, COL_LIME)
-    meter(mut fb, f, x, y + 60, w, "HEAT", g.heat, COL_PINK)
+priv fn paint_meters(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, row_h: i32, g: Game) {
+    meter(mut fb, mut f, x, y, w, "CASH", g.cash, COL_GOLD)
+    meter(mut fb, mut f, x, y + row_h, w, "HYPE", g.hype, COL_PINK)
+    meter(mut fb, mut f, x, y + row_h * 2, w, "TRUST", g.trust, COL_LIME)
+    meter(mut fb, mut f, x, y + row_h * 3, w, "HEAT", g.heat, COL_PINK)
 }
 
-priv fn meter(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, name: str, v: i32, c: Color) {
-    draw_text(mut fb, f, x, y, name, 2, COL_MUTED)
-    let bx = x + 72
-    let bw = w - 80
-    rect_l(mut fb, f, bx, y + 4, bw, 10, COL_PANEL)
+priv fn meter(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, name: str, v: i32, c: Color) {
+    draw_text(mut fb, mut f, x, y, name, 2, COL_MUTED)
+    let bx = x + text_w("TRUST", 2) + 10
+    let bw = w - (bx - x) - 4
+    let bar_y = y + (text_h(2) - 10) / 2
+    rect_l(mut fb, f, bx, bar_y, bw, 10, COL_PANEL)
     let fill_w = bw * v / 100
-    rect_l(mut fb, f, bx, y + 4, fill_w, 10, c)
+    rect_l(mut fb, f, bx, bar_y, fill_w, 10, c)
 }
 
-priv fn paint_office(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, h: i32, g: Game) {
+priv fn paint_office(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, g: Game) {
     rect_l(mut fb, f, x, y, w, h, COL_PANEL)
     rect_line(mut fb, f, x, y, w, h, COL_CARD)
+    let head = text_h(2) + 8
+    rect_l(mut fb, f, x, y, w, head, COL_DARK)
+    draw_text(mut fb, mut f, x + 8, y + 4, "HELIKEY HQ", 2, COL_INK)
+    let art_y = y + head
+    let art_h = h - head
     let d = degrade(g)
     let sky = if d > 80u64 { COL_PINK } else if d > 40u64 { COL_GOLD } else { COL_LIME }
-    rect_l(mut fb, f, x + 8, y + 8, w - 16, 10, sky)
-    // desk
-    rect_l(mut fb, f, x + 16, y + h - 22, w / 2, 10, COL_CARD)
-    // monitor
+    rect_l(mut fb, f, x + 8, art_y + 6, w - 16, 8, sky)
+    rect_l(mut fb, f, x + 16, y + h - 18, w / 2, 8, COL_CARD)
     let mon = if g.trust < 30 { COL_PINK } else { COL_DARK }
-    rect_l(mut fb, f, x + 24, y + h - 36, 46, 20, mon)
-    // plant dies as trust falls
+    rect_l(mut fb, f, x + 24, y + h - 32, 46, 16, mon)
     let plant = if g.trust > 50 { COL_LIME } else if g.trust > 25 { COL_GOLD } else { COL_PINK }
-    rect_l(mut fb, f, x + w - 36, y + h - 40, 10, 22, plant)
-    rect_l(mut fb, f, x + w - 42, y + h - 48, 22, 10, plant)
-    // coffee cups multiply with hype
+    rect_l(mut fb, f, x + w - 36, y + h - 34, 10, 18, plant)
+    rect_l(mut fb, f, x + w - 42, y + h - 42, 22, 8, plant)
     let cups = 1 + g.hype / 30
     for i in 0..cups {
-        rect_l(mut fb, f, x + 80 + i * 14, y + h - 30, 8, 10, COL_CREAM)
+        rect_l(mut fb, f, x + 80 + i * 14, y + h - 26, 8, 8, COL_CREAM)
     }
-    // error lights
-    if g.heat > 30 { rect_l(mut fb, f, x + w - 18, y + 24, 8, 8, COL_PINK) }
-    if g.cash < 40 { rect_l(mut fb, f, x + w - 30, y + 24, 8, 8, COL_GOLD) }
-    draw_text(mut fb, f, x + 8, y + 22, "HQ", 2, COL_INK)
+    if g.heat > 30 { rect_l(mut fb, f, x + w - 18, art_y + 18, 8, 8, COL_PINK) }
+    if g.cash < 40 { rect_l(mut fb, f, x + w - 30, art_y + 18, 8, 8, COL_GOLD) }
+    let _ = art_h
 }
 
-priv fn paint_splits_compact(mut fb: Vec<u8>, f: Frame, g: Game, x: i32, y: i32) {
-    draw_text(mut fb, f, x, y, "SPLITS", 2, COL_MUTED)
-    for i in 0..SPLIT_N {
-        let yy = y + 20 + i.to_i32() * 18
-        draw_text(mut fb, f, x, yy, split_name(i), 2, COL_INK)
-        if i < g.split_i {
-            draw_text(mut fb, f, x + 110, yy, format_time(g.splits[i]), 2, COL_LIME)
-        } else if i == g.split_i {
-            draw_text(mut fb, f, x + 110, yy, format_time(g.time_ms), 2, COL_PINK)
+priv fn paint_splits_run(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
+    draw_text(mut fb, mut f, lay.split_x, lay.split_y, "SPLITS", 2, COL_MUTED)
+    if lay.split_n <= 2 {
+        paint_split_row(mut fb, mut f, g, lay.split_x, lay.split_y + row(2), prev_split(g), true)
+        paint_split_row(mut fb, mut f, g, lay.split_x, lay.split_y + row(2) * 2, cur_split(g), false)
+    } else {
+        for i in 0..SPLIT_N {
+            paint_split_full(mut fb, mut f, g, lay.split_x, lay.split_y + row(2) + i.to_i32() * 22, i)
         }
     }
 }
 
-priv fn paint_splits(mut fb: Vec<u8>, f: Frame, g: Game, x: i32, y: i32) {
-    draw_text(mut fb, f, x, y, "SPLITS", 2, COL_MUTED)
-    for i in 0..SPLIT_N {
-        let yy = y + 22 + i.to_i32() * 22
-        draw_text(mut fb, f, x, yy, split_name(i), 2, COL_INK)
-        if i < g.split_i {
-            let gold = g.save.gold[g.cat.to_u64() * SPLIT_N + i]
-            let col = if gold == 0u64 || g.splits[i] <= gold { COL_GOLD } else { COL_LIME }
-            draw_text(mut fb, f, x + 120, yy, format_time(g.splits[i]), 2, col)
-            let d = format_delta(g.splits[i], gold)
-            draw_text(mut fb, f, x + 230, yy, d, 2, COL_MUTED)
-        } else if i == g.split_i {
-            draw_text(mut fb, f, x + 120, yy, format_time(g.time_ms), 2, COL_PINK)
-        } else {
-            draw_text(mut fb, f, x + 120, yy, "--:--.---", 2, COL_MUTED)
-        }
+priv fn prev_split(g: Game) -> u64 {
+    if g.split_i == 0u64 { 0u64 } else { g.split_i - 1u64 }
+}
+
+priv fn cur_split(g: Game) -> u64 {
+    if g.split_i >= SPLIT_N { SPLIT_N - 1u64 } else { g.split_i }
+}
+
+priv fn paint_split_row(mut fb: Vec<u8>, mut f: Frame, g: Game, x: i32, y: i32, i: u64, done: bool) {
+    let name = if done && g.split_i == 0u64 { "START" } else { split_name(i) }
+    draw_text(mut fb, mut f, x, y, name, 2, COL_INK)
+    let tx = split_col_time(x)
+    if done && g.split_i > 0u64 {
+        draw_text(mut fb, mut f, tx, y, format_time(g.splits[i]), 2, COL_LIME)
+    } else if !done {
+        draw_text(mut fb, mut f, tx, y, format_time(g.time_ms), 2, COL_PINK)
+    } else {
+        draw_text(mut fb, mut f, tx, y, "--:--.---", 2, COL_MUTED)
     }
 }
 
-priv fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, pad: i32, y: i32) {
-    let w = lw(f)
-    let bw = if portrait(f) { w - pad * 2 } else { w / 2 - pad * 2 }
-    let x = if portrait(f) { pad } else { w / 2 + 4 }
-    let card_h = if portrait(f) { 78 } else { 74 }
-    card(mut fb, f, x, y, bw, card_h, phase_name(g.phase))
-    match g.phase {
-        PH_PITCH => {
-            let _ = draw_text_wrap(mut fb, f, x + 8, y + 24, bw - 16, "THE DECK SAYS ADA-PRIME IS READY. THE GPUS DISAGREE.", 2, COL_DARK)
-            button(mut fb, mut f, x, y + 78, bw, 36, "A  BUILD THE HYPE DECK", ACT_A, COL_PINK, COL_DARK)
-            button(mut fb, mut f, x, y + 118, bw, 36, "B  HONEST WAITLIST", ACT_B, COL_CARD, COL_INK)
-            button(mut fb, mut f, x, y + 158, bw, 36, "C  FAKE LIVE DEMO", ACT_C, COL_GOLD, COL_DARK)
-            button(mut fb, mut f, x, y + 198, bw, 36, "D  SKIP THE DECK", ACT_D, COL_LIME, COL_DARK)
-        }
-        PH_WORDS => {
-            draw_text(mut fb, f, x + 8, y + 28, "TAP THE NEXT HYPE WORD", 2, COL_DARK)
-            for i in 0..WORD_N {
-                let col = i % 3u64
-                let row = i / 3u64
-                let bx = x + col.to_i32() * (bw / 3)
-                let by = y + 78 + row.to_i32() * 44
-                button(mut fb, mut f, bx, by, bw / 3 - 6, 38, word_at(i), ACT_W0 + i.to_u8(), COL_CARD, COL_INK)
-            }
-        }
-        PH_LAUNCH => {
-            let _ = draw_text_wrap(mut fb, f, x + 8, y + 24, bw - 16, "POST IS LIVE. ONE PREPAID KEY. 105 MODELS. MAYBE.", 2, COL_DARK)
-        }
-        PH_MASH => {
-            draw_text(mut fb, f, x + 8, y + 28, "MASH. MAKE THE TOKENS LOOK REAL.", 2, COL_DARK)
-            let label = "MASH ${g.mash}"
-            button(mut fb, mut f, x, y + 78, bw, 64, label, ACT_SKILL, COL_LIME, COL_DARK)
-        }
-        PH_PRICE => {
-            draw_text(mut fb, f, x + 8, y + 28, "UNDERCUT, MATCH, OR SLAM.", 2, COL_DARK)
-            button(mut fb, mut f, x, y + 78, bw, 36, "A  SLAM MINIGAME", ACT_A, COL_GOLD, COL_DARK)
-            button(mut fb, mut f, x, y + 118, bw, 36, "B  MATCH THE LAB", ACT_B, COL_CARD, COL_INK)
-            button(mut fb, mut f, x, y + 158, bw, 36, "C  RISKY INSTANT CUT", ACT_C, COL_PINK, COL_DARK)
-        }
-        PH_SLAM => {
-            draw_text(mut fb, f, x + 8, y + 28, "TAP IN THE GOLD WINDOW", 2, COL_DARK)
-            paint_needle(mut fb, f, x, y + 78, bw, g.needle)
-            button(mut fb, mut f, x, y + 112, bw, 48, "SLAM", ACT_SKILL, COL_PINK, COL_DARK)
-        }
-        PH_FLOOD => {
-            draw_text(mut fb, f, x + 8, y + 28, "CATCH TICKETS IN THE GOLD", 2, COL_DARK)
-            paint_needle(mut fb, f, x, y + 78, bw, g.needle)
-            button(mut fb, mut f, x, y + 112, bw, 40, "CATCH", ACT_SKILL, COL_LIME, COL_DARK)
-            button(mut fb, mut f, x, y + 156, bw, 36, "B  IGNORE THE FLOOD", ACT_B, COL_CARD, COL_INK)
-        }
-        PH_BONUS => {
-            draw_text(mut fb, f, x + 8, y + 28, "BONUSES ARE A ROUTE AND A TRAP", 2, COL_DARK)
-            button(mut fb, mut f, x, y + 78, bw, 36, "A  45% PACK BONUS", ACT_A, COL_GOLD, COL_DARK)
-            button(mut fb, mut f, x, y + 118, bw, 36, "B  20% CUSTOM TOP-UP", ACT_B, COL_LIME, COL_DARK)
-            button(mut fb, mut f, x, y + 158, bw, 36, "C  NO BONUS", ACT_C, COL_CARD, COL_INK)
-        }
-        PH_EVENT => {
-            let _ = draw_text_wrap(mut fb, f, x + 8, y + 24, bw - 16, event_body(g.event_id), 2, COL_DARK)
-            button(mut fb, mut f, x, y + 78, bw, 36, "A  SPIN IT", ACT_A, COL_PINK, COL_DARK)
-            button(mut fb, mut f, x, y + 118, bw, 36, "B  TELL THE TRUTH", ACT_B, COL_CARD, COL_INK)
-            button(mut fb, mut f, x, y + 158, bw, 36, "C  RISKY SKIP", ACT_C, COL_GOLD, COL_DARK)
-        }
-        PH_STATUS => {
-            draw_text(mut fb, f, x + 8, y + 28, "KEEP THE PAGE GREEN", 2, COL_DARK)
-            paint_needle(mut fb, f, x, y + 78, bw, g.needle)
-            button(mut fb, mut f, x, y + 112, bw, 48, "PATCH", ACT_SKILL, COL_LIME, COL_DARK)
-        }
-        PH_HEAT => {
-            draw_text(mut fb, f, x + 8, y + 28, "WAITING FOR MERIDIAN", 2, COL_DARK)
-            button(mut fb, mut f, x, y + 78, bw, 36, "A  HOLD AND WAIT", ACT_A, COL_CARD, COL_INK)
-            button(mut fb, mut f, x, y + 118, bw, 36, "B  REFRESH MENTIONS", ACT_B, COL_GOLD, COL_DARK)
-            button(mut fb, mut f, x, y + 158, bw, 36, "C  DELETE THE POST", ACT_C, COL_PINK, COL_DARK)
-            button(mut fb, mut f, x, y + 198, bw, 36, "D  RISKY LEAK SKIP", ACT_D, COL_CARD, COL_GOLD)
-        }
-        PH_CALLOUT => {
-            let _ = draw_text_wrap(mut fb, f, x + 8, y + 24, bw - 16, "SOREN PELL: KINDLY DELETE THIS AND DO NOT CLAIM ACCESS YOU MAY NOT HAVE.", 2, COL_DARK)
-            button(mut fb, mut f, x, y + 78, bw, 40, "CONTINUE", ACT_A, COL_PINK, COL_DARK)
-        }
-        PH_SPIRAL => {
-            draw_text(mut fb, f, x + 8, y + 28, "PICK HOW IT DIES", 2, COL_DARK)
-            button(mut fb, mut f, x, y + 78, bw, 34, "A  FREEZE / COLLAPSE", ACT_A, COL_PINK, COL_DARK)
-            button(mut fb, mut f, x, y + 116, bw, 34, "B  ARGUE IN REPLIES", ACT_B, COL_CARD, COL_INK)
-            button(mut fb, mut f, x, y + 154, bw, 34, "C  FOUNDER STREAM", ACT_C, COL_GOLD, COL_DARK)
-            button(mut fb, mut f, x, y + 192, bw, 34, "D  HONOR THE BONUS", ACT_D, COL_LIME, COL_DARK)
-            if (g.flags & FLAG_DEMO) != 0u16 {
-                button(mut fb, mut f, x, y + 230, bw, 34, "UNPLUG THE DEMO", ACT_SKILL, COL_CARD, COL_PINK)
-            }
-        }
-        PH_SCANDAL => {
-            draw_text(mut fb, f, x + 8, y + 28, "COLLECT EVERY SCANDAL", 2, COL_DARK)
-            button(mut fb, mut f, x, y + 78, bw, 34, "A  RUN THE DEMO", ACT_A, COL_GOLD, COL_DARK)
-            button(mut fb, mut f, x, y + 116, bw, 34, "B  QUEUE CHARGEBACKS", ACT_B, COL_LIME, COL_DARK)
-            button(mut fb, mut f, x, y + 154, bw, 34, "C  BREAK STATUS PAGE", ACT_C, COL_PINK, COL_DARK)
-            button(mut fb, mut f, x, y + 192, bw, 34, "D  CLOSE THE BINDER", ACT_D, COL_CARD, COL_INK)
-        }
-        _ => ()
+priv fn paint_split_full(mut fb: Vec<u8>, mut f: Frame, g: Game, x: i32, y: i32, i: u64) {
+    draw_text(mut fb, mut f, x, y, split_name(i), 2, COL_INK)
+    let tx = split_col_time(x)
+    let dx = split_col_delta(x)
+    if i < g.split_i {
+        let gold = g.save.gold[g.cat.to_u64() * SPLIT_N + i]
+        let col = if gold == 0u64 || g.splits[i] <= gold { COL_GOLD } else { COL_LIME }
+        draw_text(mut fb, mut f, tx, y, format_time(g.splits[i]), 2, col)
+        draw_text(mut fb, mut f, dx, y, format_delta(g.splits[i], gold), 2, COL_MUTED)
+    } else if i == g.split_i {
+        draw_text(mut fb, mut f, tx, y, format_time(g.time_ms), 2, COL_PINK)
+    } else {
+        draw_text(mut fb, mut f, tx, y, "--:--.---", 2, COL_MUTED)
     }
-}
-
-priv fn card(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, h: i32, title: str) {
-    rect_l(mut fb, f, x, y, w, h, COL_CREAM)
-    rect_l(mut fb, f, x, y, w, 20, COL_DARK)
-    draw_text(mut fb, f, x + 8, y + 3, title, 2, COL_GOLD)
-}
-
-priv fn paint_needle(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, needle: u64) {
-    rect_l(mut fb, f, x, y, w, 22, COL_PANEL)
-    let gold_x = x + (w * 78) / 200
-    let gold_w = (w * 44) / 200
-    rect_l(mut fb, f, gold_x, y, gold_w, 22, COL_GOLD)
-    let nx = x + ((needle.to_i32() * w) / 200)
-    rect_l(mut fb, f, nx, y - 4, 4, 30, COL_PINK)
 }
 
 priv fn paint_results(mut fb: Vec<u8>, mut f: Frame, g: Game) {
-    let pad = 14
+    let pad = pad_of(f)
     let w = lw(f)
     let h = lh(f)
-    draw_text(mut fb, f, pad, 18, "RUN COMPLETE", 2, COL_GOLD)
-    draw_text(mut fb, f, pad, 42, format_time(g.time_ms), 3, COL_LIME)
-    draw_text(mut fb, f, pad, 74, ending_name(g.ending), 2, COL_PINK)
-    draw_text(mut fb, f, pad, 96, medal_name(g), 2, COL_GOLD)
-    if g.new_pb { draw_text(mut fb, f, pad + 160, 96, "NEW PB", 2, COL_LIME) }
-    let _ = draw_text_wrap(mut fb, f, pad, 120, w - pad * 2, ending_blurb(g.ending), 2, COL_INK)
-    paint_ending_art(mut fb, f, pad, 168, w - pad * 2, 70, g)
-    paint_splits(mut fb, f, g, pad, 250)
-    draw_text(mut fb, f, pad, h - 196, real_life_label(), 2, COL_GOLD)
-    draw_text(mut fb, f, pad, h - 174, "YOU ALREADY BEAT REAL LIFE", 2, COL_MUTED)
+    let y = 14
+    draw_text(mut fb, mut f, pad, y, "RUN COMPLETE", 2, COL_GOLD)
+    let y = y + row(2)
+    draw_text(mut fb, mut f, pad, y, format_time(g.time_ms), 3, COL_LIME)
+    let y = y + text_h(3) + gap() + 4
+    draw_text(mut fb, mut f, pad, y, ending_name(g.ending), 2, COL_PINK)
+    let y = y + row(2)
+    draw_text(mut fb, mut f, pad, y, medal_name(g), 2, COL_GOLD)
+    if g.new_pb {
+        draw_text(mut fb, mut f, pad + text_w(medal_name(g), 2) + 12, y, "NEW PB", 2, COL_LIME)
+    }
+    let y = y + row(2)
+    let y = draw_text_wrap(mut fb, mut f, pad, y, w - pad * 2, ending_blurb(g.ending), 2, COL_INK)
+    paint_ending_art(mut fb, mut f, pad, y, w - pad * 2, 56, g)
+    let split_y = y + 62
+    paint_results_splits(mut fb, mut f, g, pad, split_y)
     let bw = w - pad * 2
-    button(mut fb, mut f, pad, h - 148, bw, 34, "COPY RESULT", ACT_COPY, COL_GOLD, COL_DARK)
-    button(mut fb, mut f, pad, h - 110, bw, 34, "RUN AGAIN", ACT_AGAIN, COL_LIME, COL_DARK)
-    button(mut fb, mut f, pad, h - 72, bw / 2 - 4, 34, "TITLE", ACT_BACK, COL_CARD, COL_INK)
-    button(mut fb, mut f, pad + bw / 2 + 4, h - 72, bw / 2 - 4, 34, "ABOUT", ACT_ABOUT, COL_CARD, COL_INK)
+    let btn_block = 32 * 3 + 8 * 2
+    let copy_y = h - 12 - btn_block
+    let foot = copy_y - gap() - row(2) - text_h(2)
+    draw_text(mut fb, mut f, pad, foot, real_life_label(), 2, COL_GOLD)
+    draw_text(mut fb, mut f, pad, foot + row(2), "YOU ALREADY BEAT REAL LIFE", 2, COL_MUTED)
+    button(mut fb, mut f, pad, copy_y, bw, 32, "COPY RESULT", ACT_COPY, COL_GOLD, COL_DARK)
+    button(mut fb, mut f, pad, copy_y + 40, bw, 32, "RUN AGAIN", ACT_AGAIN, COL_LIME, COL_DARK)
+    button(mut fb, mut f, pad, copy_y + 80, bw / 2 - 4, 32, "TITLE", ACT_BACK, COL_CARD, COL_INK)
+    button(mut fb, mut f, pad + bw / 2 + 4, copy_y + 80, bw / 2 - 4, 32, "ABOUT", ACT_ABOUT, COL_CARD, COL_INK)
 }
 
-priv fn paint_ending_art(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, h: i32, g: Game) {
+priv fn paint_results_splits(mut fb: Vec<u8>, mut f: Frame, g: Game, x: i32, y: i32) {
+    draw_text(mut fb, mut f, x, y, "SPLITS", 2, COL_MUTED)
+    let step = if portrait(f) { 18 } else { 20 }
+    for i in 0..SPLIT_N {
+        paint_split_full(mut fb, mut f, g, x, y + row(2) + i.to_i32() * step, i)
+    }
+}
+
+priv fn paint_ending_art(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, g: Game) {
     rect_l(mut fb, f, x, y, w, h, COL_PANEL)
     rect_line(mut fb, f, x, y, w, h, COL_PINK)
-    // fallen sign
-    rect_l(mut fb, f, x + 16, y + 28, 70, 18, COL_PINK)
-    rect_l(mut fb, f, x + 28, y + 18, 12, 28, COL_CARD)
-    // dark office window
-    rect_l(mut fb, f, x + w - 90, y + 16, 70, 40, COL_DARK)
-    if g.ending == END_STREAM { rect_l(mut fb, f, x + w - 70, y + 26, 16, 16, COL_PINK) }
-    if g.ending == END_DEMO { rect_l(mut fb, f, x + 110, y + 24, 40, 24, COL_GOLD) }
-    draw_text(mut fb, f, x + 100, y + 28, "HELIKEY", 2, COL_MUTED)
+    rect_l(mut fb, f, x + 16, y + 24, 70, 16, COL_PINK)
+    rect_l(mut fb, f, x + 28, y + 14, 12, 26, COL_CARD)
+    rect_l(mut fb, f, x + w - 90, y + 12, 70, 32, COL_DARK)
+    if g.ending == END_STREAM { rect_l(mut fb, f, x + w - 70, y + 20, 16, 16, COL_PINK) }
+    if g.ending == END_DEMO { rect_l(mut fb, f, x + 110, y + 18, 40, 20, COL_GOLD) }
+    draw_text(mut fb, mut f, x + 100, y + 20, "HELIKEY", 2, COL_MUTED)
 }
 
 priv fn paint_about(mut fb: Vec<u8>, mut f: Frame, g: Game) {
-    let pad = 16
+    let pad = pad_of(f)
     let w = lw(f)
-    draw_text(mut fb, f, pad, 20, "INSPIRED BY", 2, COL_GOLD)
+    let top = chrome_h() + 8
+    draw_text(mut fb, mut f, pad, top, "INSPIRED BY", 2, COL_GOLD)
     let note = "On 23 Dec 2026 a public post said a model was live on a reseller, with prepaid pricing, context size, model count and top-up bonuses. About 2 hours 2 minutes later a lab employee replied in public asking for a deletion. It is not established whether the reseller had access, or what happened after."
-    let y = draw_text_wrap(mut fb, f, pad, 52, w - pad * 2, note, 2, COL_INK)
-    let _ = draw_text_wrap(mut fb, f, pad, y + 8, w - pad * 2, "The two source links are in the note under the canvas. This game is a parody, not affiliated with anyone mentioned. Everything in the game is made up: Helikey, Ada-Prime, Meridian, Soren Pell.", 2, COL_MUTED)
+    let y = draw_text_wrap(mut fb, mut f, pad, top + row(2), w - pad * 2, note, 2, COL_INK)
+    let back_y = lh(f) - 64
+    let y2 = draw_text_wrap(mut fb, mut f, pad, y + 8, w - pad * 2, "The two source links are in the note under the canvas. This game is a parody, not affiliated with anyone mentioned. Everything in the game is made up: Helikey, Ada-Prime, Meridian, Soren Pell.", 2, COL_MUTED)
     let _ = g
-    button(mut fb, mut f, pad, lh(f) - 64, w - pad * 2, 40, "BACK", ACT_BACK, COL_CARD, COL_INK)
+    let _ = y2
+    button(mut fb, mut f, pad, back_y, w - pad * 2, 40, "BACK", ACT_BACK, COL_CARD, COL_INK)
 }
