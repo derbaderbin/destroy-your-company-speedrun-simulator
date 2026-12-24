@@ -60,8 +60,8 @@ priv fn paint_title(mut fb: Vec<u8>, mut f: Frame, g: Game) {
         let rx = w / 2 + 8
         let bw = w / 2 - pad - 8
         let btn_y = office_y
-        let bh = 44
-        let step = bh + 10
+        let bh = 52
+        let step = bh + 12
         button(mut fb, mut f, rx, btn_y, bw, bh, "TUTORIAL", ACT_TUTORIAL, COL_PINK, COL_DARK)
         button(mut fb, mut f, rx, btn_y + step, bw, bh, "ANY%  COLLAPSE FAST", ACT_ANY, COL_LIME, COL_DARK)
         button(mut fb, mut f, rx, btn_y + step * 2, bw, bh, "100%  EVERY SCANDAL", ACT_HUNDRED, COL_GOLD, COL_DARK)

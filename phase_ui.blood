@@ -151,7 +151,7 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
 }
 
 priv fn btn_h(lay: RunLay) -> i32 {
-    if lay.phase_h < 150 { 22 } else if lay.phase_h < 180 { 28 } else if lay.phase_h < 220 { 34 } else if lay.phase_h < 280 { 40 } else { 48 }
+    if lay.phase_h < 150 { 22 } else if lay.phase_h < 180 { 28 } else if lay.phase_h < 220 { 34 } else if lay.phase_h < 280 { 42 } else if lay.phase_h < 360 { 52 } else { 60 }
 }
 
 priv fn light_label(i: u64, on: bool) -> str {
