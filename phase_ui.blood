@@ -63,8 +63,8 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
         PH_SLAM => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "HOLD TO CUT. RELEASE IN GOLD.", 2, COL_DARK)
             paint_slider(mut fb, mut f, x, btn_y, bw, g)
-            let hold_h = if avail > 56 { avail - 48 } else { 32 }
-            button(mut fb, mut f, x, btn_y + 48, bw, hold_h, "HOLD TO CUT", ACT_HOLD, COL_PINK, COL_DARK)
+            let hold_h = if avail > 60 { avail - 56 } else { 28 }
+            button(mut fb, mut f, x, btn_y + 56, bw, hold_h, "HOLD TO CUT", ACT_HOLD, COL_PINK, COL_DARK)
         }
         PH_FLOOD => {
             let line = if g.ticket_i > 0u64 && g.skill_ms < ticket_gap(g) { "NEXT TICKET. DO NOT MASH." } else { ticket_text(g.ticket_i + g.seed) }
@@ -169,6 +169,8 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
 priv fn body_rows(phase: u8, phase_h: i32) -> i32 {
     if phase == PH_PITCH || phase == PH_CALLOUT || phase == PH_EVENT || phase == PH_LAUNCH {
         if phase_h < 140 { row(2) * 2 } else { row(2) * 3 }
+    } else if phase == PH_HEAT {
+        if phase_h < 140 { row(2) * 2 } else { row(2) * 3 }
     } else if phase_h < 140 { row(2) } else { row(2) * 2 }
 }
 
@@ -195,28 +197,28 @@ priv fn card(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, titl
 }
 
 priv fn paint_slider(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, g: Game) {
-    rect_l(mut fb, f, x, y, w, 40, COL_CREAM)
-    rect_line(mut fb, f, x, y, w, 40, COL_INK)
+    rect_l(mut fb, f, x, y, w, 52, COL_CREAM)
+    rect_line(mut fb, f, x, y, w, 52, COL_INK)
     let lo = slider_lo(g)
     let hi = slider_hi(g)
     let gold_x = x + (w * lo) / 100
     let gold_w = (w * (hi - lo)) / 100
-    rect_l(mut fb, f, x + 2, y + 16, w - 4, 16, COL_CARD)
-    rect_l(mut fb, f, gold_x, y + 14, gold_w, 20, COL_GOLD)
+    rect_l(mut fb, f, x + 2, y + 22, w - 4, 22, COL_CARD)
+    rect_l(mut fb, f, gold_x, y + 20, gold_w, 26, COL_GOLD)
     let nx = x + ((g.slider * w) / 100)
-    rect_l(mut fb, f, nx, y + 8, 6, 28, COL_PINK)
-    draw_text(mut fb, mut f, x + 6, y + 2, "CUT", 2, COL_DARK)
-    draw_text(mut fb, mut f, gold_x + 4, y + 2, "GOLD", 2, COL_DARK)
-    draw_text(mut fb, mut f, x + w - 8 - text_w("FULL", 2), y + 2, "FULL", 2, COL_DARK)
+    rect_l(mut fb, f, nx, y + 16, 8, 34, COL_PINK)
+    draw_text(mut fb, mut f, x + 6, y + 4, "CUT", 2, COL_DARK)
+    draw_text(mut fb, mut f, gold_x + 4, y + 4, "GOLD", 2, COL_DARK)
+    draw_text(mut fb, mut f, x + w - 8 - text_w("FULL", 2), y + 4, "FULL", 2, COL_DARK)
 }
 
 priv fn paint_feed(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, line: str, g: Game) {
-    let card_h = text_h(2) + 8
+    let card_h = text_h(2) + 10
     rect_l(mut fb, f, x, y, w, card_h, COL_CARD)
-    draw_text(mut fb, mut f, x + 6, y + 4, line, 2, COL_INK)
+    draw_text(mut fb, mut f, x + 6, y + 5, line, 2, COL_INK)
     if y + card_h + 6 + text_h(2) < y + row(2) * 2 {
         let older = if g.catch_n > 0u64 { feed_text(g.catch_n + g.seed - 1u64) } else { "THE FEED IS STILL POLITE." }
-        draw_text(mut fb, mut f, x + 6, y + card_h + 4, older, 2, COL_MUTED)
+        draw_text(mut fb, mut f, x + 6, y + card_h + 6, older, 2, COL_MUTED)
     }
 }
 
