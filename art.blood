@@ -2,12 +2,22 @@
 namespace speedrun
 
 pub fn office_state(g: Game) -> u8 {
-    let d = degrade(g)
-    if g.finished || d > 90u64 { 4u8 }
-    else if d > 65u64 { 3u8 }
-    else if d > 40u64 { 2u8 }
-    else if d > 18u64 { 1u8 }
-    else { 0u8 }
+    if g.screen == SCR_TITLE || g.screen == SCR_ABOUT { return 0u8 }
+    if g.finished { return 4u8 }
+    match g.phase {
+        PH_PITCH => 0u8
+        PH_WORDS => 0u8
+        PH_LAUNCH => 0u8
+        PH_MASH => 0u8
+        PH_PRICE => 1u8
+        PH_SLAM => 1u8
+        PH_FLOOD => 1u8
+        PH_BONUS => 2u8
+        PH_EVENT => 2u8
+        PH_STATUS => 3u8
+        PH_HEAT => 3u8
+        _ => 4u8
+    }
 }
 
 priv fn pxr(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, h: i32, c: Color) {
@@ -18,115 +28,147 @@ priv fn anim(g: Game, period: u64) -> u64 {
     if g.reduced { 0u64 } else { (g.time_ms / period) % 4u64 }
 }
 
+priv fn art_s(h: i32) -> i32 {
+    let s = h / 72
+    if s < 1 { 1 } else if s > 5 { 5 } else { s }
+}
+
 pub fn paint_office_art(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, g: Game) {
     let st = office_state(g)
+    let s = art_s(h)
     let wall = if st >= 4u8 { rgb(42u8, 18u8, 16u8) } else if st >= 3u8 { rgb(48u8, 22u8, 28u8) } else { rgb(58u8, 32u8, 40u8) }
     pxr(mut fb, f, x, y, w, h, wall)
     rect_line(mut fb, f, x, y, w, h, COL_CARD)
     let head = text_h(2) + 6
     pxr(mut fb, f, x, y, w, head, COL_DARK)
     draw_text(mut fb, mut f, x + 8, y + 3, "HELIKEY HQ", 2, COL_INK)
-    let floor = y + h - 18
-    pxr(mut fb, f, x + 2, floor, w - 4, 16, rgb(28u8, 16u8, 18u8))
-    let win_w = w / 4
-    let win_h = (h - head) / 2
-    paint_window(mut fb, f, x + 12, y + head + 10, win_w, win_h, st, g)
-    paint_neon(mut fb, mut f, x + w / 2 - 40, y + head + 12, st, g)
-    paint_rack(mut fb, f, x + w - 58, y + head + 36, floor - (y + head + 36), st, g)
-    paint_desk(mut fb, f, x + 18, floor, w / 2, st, g)
-    paint_founder(mut fb, f, x + 36, floor - 58, st, g)
-    paint_staff(mut fb, f, x + w - 150, floor - 40, st)
-    if st >= 3u8 { paint_smoke(mut fb, f, x + w - 48, y + head + 24, g) }
+    let floor = y + h - 10 * s
+    pxr(mut fb, f, x + 2, floor, w - 4, h - (floor - y) - 2, rgb(28u8, 16u8, 18u8))
+    paint_ceiling(mut fb, f, x, y + head, w, s, st, g)
+    paint_window(mut fb, f, x + 8 * s, y + head + 8 * s, 28 * s, 26 * s, st, g)
+    paint_poster(mut fb, f, x + 40 * s, y + head + 10 * s, s, st)
+    paint_neon(mut fb, mut f, x + w / 2 - 20 * s, y + head + 6 * s, s, st, g)
+    let rack_x = x + w - 18 * s
+    paint_rack(mut fb, f, rack_x, y + head + 16 * s, floor - (y + head + 16 * s), s, st, g)
+    paint_plant(mut fb, f, x + 6 * s, floor, s, st)
+    paint_desk(mut fb, f, x + 16 * s, floor, 42 * s, s, st, g)
+    paint_founder(mut fb, f, x + 22 * s, floor - 28 * s, s, st, g)
+    let staff_x = rack_x - 40 * s
+    paint_staff(mut fb, f, staff_x, floor - 24 * s, s, st)
+    if st >= 3u8 { paint_smoke(mut fb, f, x + w - 16 * s, y + head + 12 * s, s, g) }
     if st >= 4u8 {
-        pxr(mut fb, f, x + 12, floor - 6, 28, 6, COL_PINK)
-        pxr(mut fb, f, x + w / 2, floor - 4, 40, 4, COL_GOLD)
+        pxr(mut fb, f, x + 10 * s, floor - 4 * s, 16 * s, 3 * s, COL_PINK)
+        pxr(mut fb, f, x + w / 2, floor - 3 * s, 18 * s, 2 * s, COL_GOLD)
+        pxr(mut fb, f, x + 48 * s, floor - 8 * s, 10 * s, 8 * s, COL_CARD)
     }
+}
+
+priv fn paint_ceiling(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, s: i32, st: u8, g: Game) {
+    pxr(mut fb, f, x + 2, y, w - 4, 3 * s, rgb(32u8, 18u8, 22u8))
+    let on = st < 4u8 || anim(g, 200) != 2u64
+    let c = if on { COL_GOLD } else { COL_CARD }
+    pxr(mut fb, f, x + w / 3, y + s, 10 * s, 2 * s, c)
+    pxr(mut fb, f, x + (w * 2) / 3, y + s, 10 * s, 2 * s, c)
 }
 
 priv fn paint_window(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, ww: i32, hh: i32, st: u8, g: Game) {
     let sky = if st >= 4u8 { rgb(80u8, 24u8, 28u8) } else if st >= 2u8 { rgb(70u8, 40u8, 48u8) } else { rgb(36u8, 48u8, 72u8) }
-    let w = if ww < 40 { 40 } else { ww }
-    let h = if hh < 28 { 28 } else { hh }
-    pxr(mut fb, f, x, y, w, h, sky)
-    pxr(mut fb, f, x + w / 2, y, 2, h, COL_CARD)
-    pxr(mut fb, f, x, y + h / 2, w, 2, COL_CARD)
+    pxr(mut fb, f, x, y, ww, hh, sky)
+    pxr(mut fb, f, x + ww / 2, y, 2, hh, COL_CARD)
+    pxr(mut fb, f, x, y + hh / 2, ww, 2, COL_CARD)
+    pxr(mut fb, f, x + 4, y + hh - 10, 8, 8, rgb(28u8, 22u8, 36u8))
+    pxr(mut fb, f, x + 16, y + hh - 14, 10, 12, rgb(24u8, 18u8, 32u8))
     if st == 0u8 {
-        let tw = anim(g, 400)
-        pxr(mut fb, f, x + 8, y + 6, 3, 3, COL_GOLD)
-        if tw > 1u64 { pxr(mut fb, f, x + w - 14, y + 10, 3, 3, COL_CREAM) }
+        pxr(mut fb, f, x + 6, y + 4, 3, 3, COL_GOLD)
+        if anim(g, 400) > 1u64 { pxr(mut fb, f, x + ww - 10, y + 8, 3, 3, COL_CREAM) }
     }
 }
 
-priv fn paint_neon(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, st: u8, g: Game) {
+priv fn paint_poster(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: i32, st: u8) {
+    pxr(mut fb, f, x, y, 14 * s, 16 * s, COL_CREAM)
+    pxr(mut fb, f, x + 2 * s, y + 2 * s, 10 * s, 4 * s, if st >= 3u8 { COL_PINK } else { COL_LIME })
+    pxr(mut fb, f, x + 3 * s, y + 8 * s, 8 * s, 2 * s, COL_DARK)
+    pxr(mut fb, f, x + 3 * s, y + 11 * s, 6 * s, 2 * s, COL_MUTED)
+}
+
+priv fn paint_neon(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, s: i32, st: u8, g: Game) {
     let on = st < 4u8 && (g.reduced || anim(g, 280) != 1u64)
     let c = if !on { COL_CARD } else if st >= 3u8 { COL_PINK } else { COL_LIME }
-    pxr(mut fb, f, x, y, 72, 14, COL_DARK)
-    pxr(mut fb, f, x + 2, y + 2, 68, 10, c)
-    draw_text(mut fb, mut f, x + 8, y + 1, "HELIKEY", 2, COL_DARK)
+    let nw = if 40 * s < 92 { 92 } else { 40 * s }
+    pxr(mut fb, f, x, y, nw, 8 * s, COL_DARK)
+    pxr(mut fb, f, x + s, y + s, nw - 2 * s, 6 * s, c)
+    draw_text(mut fb, mut f, x + 4, y + (8 * s - text_h(2)) / 2, "HELIKEY", 2, COL_DARK)
 }
 
-priv fn paint_rack(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, h: i32, st: u8, g: Game) {
-    let hh = if h < 28 { 28 } else { h }
-    pxr(mut fb, f, x, y, 32, hh, rgb(16u8, 12u8, 14u8))
-    for i in 0..4 {
-        let ly = y + 4 + i.to_i32() * 8
-        let blink = st < 3u8 || anim(g, 180u64 + i * 40u64) != 0u64
+priv fn paint_rack(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, h: i32, s: i32, st: u8, g: Game) {
+    let hh = if h < 20 * s { 20 * s } else { h }
+    pxr(mut fb, f, x, y, 14 * s, hh, rgb(16u8, 12u8, 14u8))
+    let rows = if hh / (6 * s) < 3 { 3 } else { hh / (6 * s) }
+    for i in 0..rows {
+        let ly = y + 2 * s + i * 6 * s
+        let blink = st < 3u8 || anim(g, 180u64 + i.to_u64() * 40u64) != 0u64
         let c = if st >= 4u8 { COL_PINK } else if blink { COL_LIME } else { COL_GOLD }
-        pxr(mut fb, f, x + 4, ly, 24, 4, c)
+        pxr(mut fb, f, x + 2 * s, ly, 10 * s, 3 * s, c)
     }
 }
 
-priv fn paint_desk(mut fb: Vec<u8>, f: Frame, x: i32, floor: i32, dw: i32, st: u8, g: Game) {
-    let desk_w = if dw < 70 { 70 } else { dw }
-    pxr(mut fb, f, x, floor - 12, desk_w, 12, rgb(92u8, 52u8, 36u8))
-    pxr(mut fb, f, x + 8, floor - 36, 36, 24, COL_DARK)
-    let bar = 4 + ((g.hype / 12) + anim(g, 220).to_i32())
-    pxr(mut fb, f, x + 10, floor - 16, 6, bar / 2, COL_LIME)
-    pxr(mut fb, f, x + 18, floor - 18, 6, bar, if st >= 3u8 { COL_PINK } else { COL_GOLD })
-    pxr(mut fb, f, x + 26, floor - 14, 6, 6, COL_PINK)
-    pxr(mut fb, f, x + 44, floor - 16, 10, 6, COL_CREAM)
+priv fn paint_plant(mut fb: Vec<u8>, f: Frame, x: i32, floor: i32, s: i32, st: u8) {
+    pxr(mut fb, f, x + 2 * s, floor - 6 * s, 6 * s, 6 * s, rgb(92u8, 52u8, 36u8))
+    let leaf = if st >= 3u8 { COL_CARD } else { COL_LIME }
+    pxr(mut fb, f, x, floor - 12 * s, 10 * s, 6 * s, leaf)
+    pxr(mut fb, f, x + 3 * s, floor - 16 * s, 4 * s, 5 * s, leaf)
 }
 
-priv fn paint_founder(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, st: u8, g: Game) {
-    let bob = if g.reduced { 0 } else { anim(g, 320).to_i32() % 2 }
-    pxr(mut fb, f, x + 2, y + 16 + bob, 20, 22, rgb(40u8, 70u8, 90u8))
-    pxr(mut fb, f, x + 4, y + 38 + bob, 6, 8, COL_DARK)
-    pxr(mut fb, f, x + 14, y + 38 + bob, 6, 8, COL_DARK)
-    pxr(mut fb, f, x + 4, y + bob, 16, 16, rgb(232u8, 196u8, 160u8))
+priv fn paint_desk(mut fb: Vec<u8>, f: Frame, x: i32, floor: i32, dw: i32, s: i32, st: u8, g: Game) {
+    pxr(mut fb, f, x, floor - 6 * s, dw, 6 * s, rgb(92u8, 52u8, 36u8))
+    pxr(mut fb, f, x + 4 * s, floor - 18 * s, 16 * s, 12 * s, COL_DARK)
+    let bar = 3 * s + ((g.hype / 20) + anim(g, 220).to_i32())
+    pxr(mut fb, f, x + 5 * s, floor - 8 * s, 3 * s, bar / 2, COL_LIME)
+    pxr(mut fb, f, x + 9 * s, floor - 9 * s, 3 * s, bar, if st >= 3u8 { COL_PINK } else { COL_GOLD })
+    pxr(mut fb, f, x + 13 * s, floor - 8 * s, 3 * s, 3 * s, COL_PINK)
+    pxr(mut fb, f, x + 22 * s, floor - 8 * s, 6 * s, 3 * s, COL_CREAM)
+}
+
+priv fn paint_founder(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: i32, st: u8, g: Game) {
+    let bob = if g.reduced { 0 } else { (anim(g, 320).to_i32() % 2) * s }
+    pxr(mut fb, f, x + s, y + 8 * s + bob, 10 * s, 12 * s, rgb(40u8, 70u8, 90u8))
+    pxr(mut fb, f, x + 2 * s, y + 20 * s + bob, 3 * s, 4 * s, COL_DARK)
+    pxr(mut fb, f, x + 7 * s, y + 20 * s + bob, 3 * s, 4 * s, COL_DARK)
+    pxr(mut fb, f, x + 2 * s, y + bob, 8 * s, 8 * s, rgb(232u8, 196u8, 160u8))
     if st == 0u8 {
-        pxr(mut fb, f, x + 6, y + 6 + bob, 3, 3, COL_DARK)
-        pxr(mut fb, f, x + 13, y + 6 + bob, 3, 3, COL_DARK)
-        pxr(mut fb, f, x + 6, y + 12 + bob, 10, 2, COL_PINK)
+        pxr(mut fb, f, x + 3 * s, y + 3 * s + bob, 2 * s, 2 * s, COL_DARK)
+        pxr(mut fb, f, x + 7 * s, y + 3 * s + bob, 2 * s, 2 * s, COL_DARK)
+        pxr(mut fb, f, x + 3 * s, y + 6 * s + bob, 5 * s, s, COL_PINK)
     } else if st <= 2u8 {
-        pxr(mut fb, f, x + 6, y + 6 + bob, 3, 3, COL_DARK)
-        pxr(mut fb, f, x + 13, y + 6 + bob, 3, 3, COL_DARK)
-        pxr(mut fb, f, x + 7, y + 13 + bob, 8, 2, COL_DARK)
+        pxr(mut fb, f, x + 3 * s, y + 3 * s + bob, 2 * s, 2 * s, COL_DARK)
+        pxr(mut fb, f, x + 7 * s, y + 3 * s + bob, 2 * s, 2 * s, COL_DARK)
+        pxr(mut fb, f, x + 4 * s, y + 6 * s + bob, 4 * s, s, COL_DARK)
     } else {
-        pxr(mut fb, f, x + 5, y + 5 + bob, 4, 3, COL_DARK)
-        pxr(mut fb, f, x + 13, y + 5 + bob, 4, 3, COL_DARK)
-        pxr(mut fb, f, x + 6, y + 13 + bob, 10, 3, COL_PINK)
+        pxr(mut fb, f, x + 2 * s, y + 2 * s + bob, 3 * s, 2 * s, COL_DARK)
+        pxr(mut fb, f, x + 7 * s, y + 2 * s + bob, 3 * s, 2 * s, COL_DARK)
+        pxr(mut fb, f, x + 3 * s, y + 6 * s + bob, 5 * s, 2 * s, COL_PINK)
     }
 }
 
-priv fn paint_staff(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, st: u8) {
+priv fn paint_staff(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: i32, st: u8) {
     let n = if st == 0u8 { 3i32 } else if st == 1u8 { 2i32 } else if st == 2u8 { 1i32 } else { 0i32 }
     for i in 0..n {
-        let sx = x + i * 22
+        let sx = x + i * 12 * s
         let shirt = if i == 1 { COL_PINK } else if i == 2 { COL_LIME } else { COL_GOLD }
-        pxr(mut fb, f, sx + 4, y, 12, 12, rgb(232u8, 196u8, 160u8))
-        pxr(mut fb, f, sx + 7, y + 4, 2, 2, COL_DARK)
-        pxr(mut fb, f, sx + 11, y + 4, 2, 2, COL_DARK)
-        pxr(mut fb, f, sx, y + 13, 20, 18, shirt)
-        pxr(mut fb, f, sx + 3, y + 31, 5, 8, COL_DARK)
-        pxr(mut fb, f, sx + 12, y + 31, 5, 8, COL_DARK)
+        pxr(mut fb, f, sx + 2 * s, y, 6 * s, 6 * s, rgb(232u8, 196u8, 160u8))
+        pxr(mut fb, f, sx + 3 * s, y + 2 * s, s, s, COL_DARK)
+        pxr(mut fb, f, sx + 6 * s, y + 2 * s, s, s, COL_DARK)
+        pxr(mut fb, f, sx, y + 6 * s, 10 * s, 10 * s, shirt)
+        pxr(mut fb, f, sx + s, y + 16 * s, 3 * s, 4 * s, COL_DARK)
+        pxr(mut fb, f, sx + 6 * s, y + 16 * s, 3 * s, 4 * s, COL_DARK)
     }
 }
 
-priv fn paint_smoke(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, g: Game) {
-    let a = anim(g, 200).to_i32()
-    pxr(mut fb, f, x + a, y, 8, 8, COL_MUTED)
-    pxr(mut fb, f, x + 6, y - 8 - a, 10, 8, COL_CARD)
-    if !g.reduced { pxr(mut fb, f, x - 4, y - 14, 6, 6, COL_MUTED) }
+priv fn paint_smoke(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: i32, g: Game) {
+    let a = anim(g, 200).to_i32() * s
+    pxr(mut fb, f, x + a, y, 5 * s, 5 * s, COL_MUTED)
+    pxr(mut fb, f, x + 3 * s, y - 5 * s - a, 6 * s, 5 * s, COL_CARD)
+    if !g.reduced { pxr(mut fb, f, x - 2 * s, y - 8 * s, 4 * s, 4 * s, COL_MUTED) }
 }
 
 pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, g: Game) {
@@ -134,48 +176,51 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
     rect_line(mut fb, f, x, y, w, h, COL_PINK)
     match g.ending {
         END_CALLOUT => {
-            pxr(mut fb, f, x + 12, y + 16, w - 24, 10, COL_PINK)
-            pxr(mut fb, f, x + 20, y + 32, 40, 24, COL_DARK)
-            draw_text(mut fb, mut f, x + 70, y + 36, "DELETE THIS", 2, COL_GOLD)
+            pxr(mut fb, f, x + 12, y + 12, w - 24, 16, COL_PINK)
+            pxr(mut fb, f, x + 20, y + 36, 44, 40, COL_DARK)
+            pxr(mut fb, f, x + 30, y + 44, 16, 16, rgb(232u8, 196u8, 160u8))
+            pxr(mut fb, f, x + 34, y + 50, 4, 4, COL_DARK)
+            pxr(mut fb, f, x + 42, y + 50, 4, 4, COL_DARK)
+            draw_text(mut fb, mut f, x + 76, y + 46, "DELETE THIS", 2, COL_GOLD)
         }
         END_RATIO => {
-            for i in 0..6 {
-                pxr(mut fb, f, x + 16 + i.to_i32() * 18, y + 20 + (i % 2u64).to_i32() * 10, 14, 14, COL_PINK)
+            for i in 0..8 {
+                pxr(mut fb, f, x + 16 + i.to_i32() * 18, y + 16 + (i % 2u64).to_i32() * 16, 14, 14, COL_PINK)
             }
-            draw_text(mut fb, mut f, x + 16, y + h - 22, "RATIO", 2, COL_GOLD)
+            draw_text(mut fb, mut f, x + 16, y + h - 26, "RATIO", 2, COL_GOLD)
         }
         END_CHARGEBACK => {
-            pxr(mut fb, f, x + 18, y + 18, 50, 30, COL_GOLD)
-            pxr(mut fb, f, x + 28, y + 28, 50, 30, COL_PINK)
-            draw_text(mut fb, mut f, x + 90, y + 34, "REFUNDED", 2, COL_CREAM)
+            pxr(mut fb, f, x + 16, y + 16, 56, 36, COL_GOLD)
+            pxr(mut fb, f, x + 32, y + 32, 56, 36, COL_PINK)
+            draw_text(mut fb, mut f, x + 100, y + 40, "REFUNDED", 2, COL_CREAM)
         }
         END_DEMO => {
-            pxr(mut fb, f, x + 20, y + 16, 60, 36, COL_DARK)
-            pxr(mut fb, f, x + 86, y + 28, 18, 8, COL_GOLD)
-            pxr(mut fb, f, x + 104, y + 24, 8, 16, COL_PINK)
-            draw_text(mut fb, mut f, x + 120, y + 28, "UNPLUGGED", 2, COL_MUTED)
+            pxr(mut fb, f, x + 16, y + 16, 70, 48, COL_DARK)
+            pxr(mut fb, f, x + 92, y + 34, 22, 10, COL_GOLD)
+            pxr(mut fb, f, x + 114, y + 28, 10, 22, COL_PINK)
+            draw_text(mut fb, mut f, x + 132, y + 36, "UNPLUGGED", 2, COL_MUTED)
         }
         END_STREAM => {
-            pxr(mut fb, f, x + 16, y + 14, 70, 40, COL_DARK)
-            pxr(mut fb, f, x + 40, y + 24, 16, 16, COL_PINK)
-            draw_text(mut fb, mut f, x + 96, y + 28, "LIVE MELTDOWN", 2, COL_GOLD)
+            pxr(mut fb, f, x + 14, y + 14, 78, 52, COL_DARK)
+            pxr(mut fb, f, x + 40, y + 28, 22, 22, COL_PINK)
+            draw_text(mut fb, mut f, x + 104, y + 36, "LIVE MELTDOWN", 2, COL_GOLD)
         }
         END_DELETE => {
-            pxr(mut fb, f, x + 18, y + 18, 80, 28, COL_CARD)
-            pxr(mut fb, f, x + 24, y + 26, 50, 4, COL_MUTED)
-            draw_text(mut fb, mut f, x + 110, y + 26, "GONE", 2, COL_PINK)
+            pxr(mut fb, f, x + 16, y + 18, 88, 40, COL_CARD)
+            pxr(mut fb, f, x + 24, y + 34, 56, 6, COL_MUTED)
+            draw_text(mut fb, mut f, x + 116, y + 32, "GONE", 2, COL_PINK)
         }
         END_HUNDRED => {
-            pxr(mut fb, f, x + 14, y + 12, 36, 44, COL_DARK)
-            pxr(mut fb, f, x + 56, y + 18, 36, 38, COL_CARD)
-            pxr(mut fb, f, x + 98, y + 24, 36, 32, COL_PINK)
-            draw_text(mut fb, mut f, x + 144, y + 30, "BINDER FULL", 2, COL_GOLD)
+            pxr(mut fb, f, x + 12, y + 14, 36, 56, COL_DARK)
+            pxr(mut fb, f, x + 54, y + 22, 36, 48, COL_CARD)
+            pxr(mut fb, f, x + 96, y + 30, 36, 40, COL_PINK)
+            draw_text(mut fb, mut f, x + 142, y + 38, "BINDER FULL", 2, COL_GOLD)
         }
         END_STATUS => {
-            pxr(mut fb, f, x + 16, y + 16, 18, 18, COL_PINK)
-            pxr(mut fb, f, x + 40, y + 16, 18, 18, COL_PINK)
-            pxr(mut fb, f, x + 64, y + 16, 18, 18, COL_CARD)
-            draw_text(mut fb, mut f, x + 92, y + 20, "ALL DOWN", 2, COL_GOLD)
+            pxr(mut fb, f, x + 14, y + 20, 24, 24, COL_PINK)
+            pxr(mut fb, f, x + 46, y + 20, 24, 24, COL_PINK)
+            pxr(mut fb, f, x + 78, y + 20, 24, 24, COL_CARD)
+            draw_text(mut fb, mut f, x + 114, y + 26, "ALL DOWN", 2, COL_GOLD)
         }
         _ => {
             pxr(mut fb, f, x + 16, y + 20, 40, 20, COL_CARD)

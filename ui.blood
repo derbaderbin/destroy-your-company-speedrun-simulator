@@ -36,7 +36,7 @@ priv fn paint_title(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     draw_text(mut fb, mut f, pad, y, "HELIKEY  PARODY RUN", 2, COL_MUTED)
     let office_y = y + row(2)
     if portrait(f) {
-        let office_h = if h >= 760 { 140 } else { 108 }
+        let office_h = if h >= 760 { 168 } else { 148 }
         paint_office(mut fb, mut f, pad, office_y, w - pad * 2, office_h, g)
         let btn_y = office_y + office_h + gap() + 4
         let bw = w - pad * 2
@@ -169,8 +169,8 @@ priv fn paint_split_row(mut fb: Vec<u8>, mut f: Frame, g: Game, x: i32, y: i32, 
 
 priv fn paint_split_full(mut fb: Vec<u8>, mut f: Frame, g: Game, x: i32, y: i32, i: u64) {
     draw_text(mut fb, mut f, x, y, split_name(i), 2, COL_INK)
-    let tx = split_col_time(x)
-    let dx = split_col_delta(x)
+    let tx = if portrait(f) { x + text_w("COLLAPSE", 2) + 8 } else { split_col_time(x) }
+    let dx = if portrait(f) { tx + text_w("00:00.000", 2) + 8 } else { split_col_delta(x) }
     if i < g.split_i {
         let gold = g.save.gold[g.cat.to_u64() * SPLIT_N + i]
         let col = if gold == 0u64 || g.splits[i] <= gold { COL_GOLD } else { COL_LIME }
@@ -200,8 +200,9 @@ priv fn paint_results(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     }
     let y = y + row(2)
     let y = draw_text_wrap(mut fb, mut f, pad, y, w - pad * 2, ending_blurb(g.ending), 2, COL_INK)
-    paint_ending_scene(mut fb, mut f, pad, y, w - pad * 2, 64, g)
-    let split_y = y + 70
+    let scene_h = if portrait(f) { 92 } else { 100 }
+    paint_ending_scene(mut fb, mut f, pad, y, w - pad * 2, scene_h, g)
+    let split_y = y + scene_h + 8
     paint_results_splits(mut fb, mut f, g, pad, split_y)
     let bw = w - pad * 2
     let btn_block = 32 * 3 + 8 * 2

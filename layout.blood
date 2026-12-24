@@ -97,6 +97,6 @@ pub fn run_lay(f: Frame) -> RunLay {
     }
 }
 
-pub fn split_col_time(x: i32) -> i32 { x + text_w("COLLAPSE", 2) + 12 }
+pub fn split_col_time(x: i32) -> i32 { x + text_w("COLLAPSE", 2) + 16 }
 
-pub fn split_col_delta(x: i32) -> i32 { split_col_time(x) + text_w("0:00.000", 2) + 12 }
+pub fn split_col_delta(x: i32) -> i32 { split_col_time(x) + text_w("00:00.000", 2) + 14 }

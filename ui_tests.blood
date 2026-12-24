@@ -113,6 +113,21 @@ test "phone run shows only current and previous split names" {
     let _ = names
 }
 
+test "long split times keep a gap before the delta" {
+    let g = results_game()
+    g.splits[7] = 12 * 60 * 1000 + 42400
+    g.time_ms = g.splits[7]
+    assert_clear(g, 360, 640)
+    assert_clear(g, 390, 780)
+    assert_clear(g, 1100, 720)
+    let tx = split_col_time(10)
+    let dx = split_col_delta(10)
+    assert dx >= tx + text_w("12:42.400", 2) + 8
+    let ptx = 10 + text_w("COLLAPSE", 2) + 8
+    let pdx = ptx + text_w("00:00.000", 2) + 8
+    assert pdx + text_w("+12:42.400", 2) <= 360
+}
+
 test "first-run results never print a lone dash delta" {
     let g = results_game()
     assert g.screen == SCR_RESULTS
