@@ -82,6 +82,22 @@ fn check_all_screens(w: i32, h: i32) {
     assert_clear(call, w, h)
     act(mut call, ACT_A)
     assert_clear(call, w, h)
+    let skill = run_game()
+    skip_words(mut skill)
+    act(mut skill, ACT_C)
+    slam_until(mut skill, 5)
+    act(mut skill, ACT_A)
+    act(mut skill, ACT_A)
+    assert skill.phase == PH_STATUS
+    assert_clear(skill, w, h)
+    clear_status(mut skill)
+    assert skill.phase == PH_HEAT
+    assert_clear(skill, w, h)
+    bat_feed(mut skill)
+    act(mut skill, ACT_A)
+    act(mut skill, ACT_C)
+    assert skill.phase == PH_RHYTHM
+    assert_clear(skill, w, h)
     assert_clear(results_game(), w, h)
 }
 

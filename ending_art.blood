@@ -30,10 +30,10 @@ priv fn ebubble(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, label: st
 }
 
 priv fn ending_scale(w: i32, h: i32) -> i32 {
-    let sh = h / 22
-    let sw = w / 36
+    let sh = h / 18
+    let sw = w / 28
     let s = if sh < sw { sh } else { sw }
-    if s < 2 { 2 } else if s > 6 { 6 } else { s }
+    if s < 2 { 2 } else if s > 8 { 8 } else { s }
 }
 
 priv fn founder(mut fb: Vec<u8>, f: Frame, x: i32, floor: i32, s: i32, mood: u8, shirt: Color) {
@@ -52,11 +52,11 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
             epx(mut fb, f, x + 8, y + 8, w - 16, 8 * s, COL_PINK)
             draw_text(mut fb, mut f, x + 16, y + 8 + (8 * s - text_h(2)) / 2, "PUBLIC REPLY", 2, COL_DARK)
             founder(mut fb, f, x + 16, floor, s, 1u8, rgb(40u8, 70u8, 90u8))
-            ebubble(mut fb, mut f, x + 24 + 12 * s, y + 18 + 8 * s, w - 56 - 12 * s, "KINDLY DELETE THIS", COL_CREAM)
-            epx(mut fb, f, x + w - 20 - 16 * s, floor - 26 * s, 16 * s, 22 * s, COL_GOLD)
-            epx(mut fb, f, x + w - 16 - 12 * s, floor - 20 * s, 10 * s, 3 * s, COL_DARK)
-            epx(mut fb, f, x + w - 16 - 12 * s, floor - 14 * s, 8 * s, 3 * s, COL_DARK)
-            epx(mut fb, f, x + w / 2, y + h / 2, 18 * s, 3 * s, COL_MUTED)
+            ebubble(mut fb, mut f, x + 28 + 12 * s, y + 20 + 8 * s, w / 2, "KINDLY DELETE THIS", COL_CREAM)
+            epx(mut fb, f, x + w - 20 - 18 * s, floor - 28 * s, 18 * s, 24 * s, COL_GOLD)
+            epx(mut fb, f, x + w - 16 - 14 * s, floor - 22 * s, 12 * s, 3 * s, COL_DARK)
+            epx(mut fb, f, x + w - 16 - 14 * s, floor - 16 * s, 9 * s, 3 * s, COL_DARK)
+            epx(mut fb, f, x + w / 2 - 8 * s, floor - 10 * s, 16 * s, 4 * s, COL_CARD)
         }
         END_RATIO => {
             for i in 0..8 {
@@ -65,9 +65,9 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
                 eface(mut fb, f, ix, iy, if s > 3 { 3 } else { 2 }, 2u8)
             }
             founder(mut fb, f, x + 16, floor, s, 2u8, rgb(40u8, 70u8, 90u8))
-            draw_text(mut fb, mut f, x + 24 + 12 * s, floor - 20 * s, "RATIO'D", 3, COL_GOLD)
-            epx(mut fb, f, x + w / 3, y + 12 * s, w / 2, 8, COL_PINK)
-            epx(mut fb, f, x + w / 3, y + 12 * s + 12, w / 3, 6, COL_GOLD)
+            draw_text(mut fb, mut f, x + 28 + 12 * s, floor - 20 * s, "RATIO'D", 3, COL_GOLD)
+            epx(mut fb, f, x + w / 3, y + 14 * s, w / 2, 8, COL_PINK)
+            epx(mut fb, f, x + w / 3, y + 14 * s + 12, w / 3, 6, COL_GOLD)
             epx(mut fb, f, x + w / 2, floor - 8 * s, w / 3, 4 * s, COL_CARD)
         }
         END_CHARGEBACK => {
@@ -84,11 +84,10 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
             epx(mut fb, f, x + 12, y + 12, 28 * s, 20 * s, COL_DARK)
             epx(mut fb, f, x + 16, y + 18, 20 * s, 12 * s, COL_CARD)
             epx(mut fb, f, x + 20, y + 22, 10 * s, 4 * s, COL_MUTED)
-            epx(mut fb, f, x + 18 + 28 * s, y + h / 2 - 4, 14 * s, 5 * s, COL_GOLD)
-            epx(mut fb, f, x + 28 + 40 * s, y + h / 2 - 16, 6 * s, 28 * s, COL_PINK)
-            epx(mut fb, f, x + w / 2, floor - 6 * s, 16 * s, 3 * s, COL_MUTED)
+            epx(mut fb, f, x + 22 + 28 * s, y + h / 2 - 4, w / 4, 5 * s, COL_GOLD)
+            epx(mut fb, f, x + w - 20 - 8 * s, y + h / 2 - 16, 6 * s, 28 * s, COL_PINK)
             founder(mut fb, f, x + 16, floor, s, 2u8, rgb(40u8, 70u8, 90u8))
-            draw_text(mut fb, mut f, x + 24 + 12 * s, floor - 18 * s, "UNPLUGGED", 3, COL_INK)
+            draw_text(mut fb, mut f, x + 28 + 12 * s, floor - 18 * s, "UNPLUGGED", 3, COL_INK)
         }
         END_STREAM => {
             epx(mut fb, f, x + 10, y + 10, w - 20, h - 24, COL_DARK)

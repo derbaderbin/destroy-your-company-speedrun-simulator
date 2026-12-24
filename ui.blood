@@ -73,6 +73,11 @@ priv fn paint_title(mut fb: Vec<u8>, mut f: Frame, g: Game) {
         draw_pb(mut fb, mut f, rx, pb_y + row(2) * 3, "100%", pb_of(g.save, CAT_HUNDRED))
         draw_text(mut fb, mut f, rx, pb_y + row(2) * 4 + 8, real_life_label(), 2, COL_GOLD)
         draw_text(mut fb, mut f, rx, pb_y + row(2) * 5 + 8, "MEDALS ARE THE REAL RACE", 2, COL_MUTED)
+        draw_text(mut fb, mut f, rx, pb_y + row(2) * 7, "WORLD RECORD", 2, COL_INK)
+        draw_target(mut fb, mut f, rx, pb_y + row(2) * 8, "TUTORIAL", wr_time(CAT_TUTORIAL), medal_gold(CAT_TUTORIAL))
+        draw_target(mut fb, mut f, rx, pb_y + row(2) * 9, "ANY%", wr_time(CAT_ANY), medal_gold(CAT_ANY))
+        draw_target(mut fb, mut f, rx, pb_y + row(2) * 10, "100%", wr_time(CAT_HUNDRED), medal_gold(CAT_HUNDRED))
+        draw_text(mut fb, mut f, rx, pb_y + row(2) * 11 + 6, "GOLD IS JUST ABOVE A CLEAN RUN", 2, COL_MUTED)
     }
 }
 
@@ -80,6 +85,13 @@ priv fn draw_pb(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, name: str, ms: u6
     draw_text(mut fb, mut f, x, y, name, 2, COL_MUTED)
     let t = if ms == 0u64 { "--:--.---" } else { format_time(ms) }
     draw_text(mut fb, mut f, x + text_w("TUTORIAL", 2) + 12, y, t, 2, COL_LIME)
+}
+
+priv fn draw_target(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, name: str, wr: u64, gold: u64) {
+    draw_text(mut fb, mut f, x, y, name, 2, COL_MUTED)
+    let tx = x + text_w("TUTORIAL", 2) + 12
+    draw_text(mut fb, mut f, tx, y, format_time(wr), 2, COL_PINK)
+    draw_text(mut fb, mut f, tx + text_w("00:00.000", 2) + 12, y, format_time(gold), 2, COL_GOLD)
 }
 
 priv fn paint_run(mut fb: Vec<u8>, mut f: Frame, g: Game) {
@@ -205,9 +217,10 @@ priv fn paint_results(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     let btn_block = 32 * 3 + 8 * 2
     let copy_y = h - 12 - btn_block
     let foot = copy_y - gap() - row(2) - text_h(2)
-    let step = if portrait(f) { 18 } else { 20 }
-    let split_h = row(2) + SPLIT_N.to_i32() * step
-    let min_scene = if portrait(f) { 108 } else { 120 }
+    let step = if portrait(f) { 18 } else { 22 }
+    let split_rows = if portrait(f) { SPLIT_N.to_i32() } else { 4 }
+    let split_h = row(2) + split_rows * step
+    let min_scene = if portrait(f) { 108 } else { 168 }
     let room = foot - y - split_h - 18
     let scene_h = if room < min_scene { min_scene } else { room }
     paint_ending_scene(mut fb, mut f, pad, y, w - pad * 2, scene_h, g)
@@ -223,9 +236,17 @@ priv fn paint_results(mut fb: Vec<u8>, mut f: Frame, g: Game) {
 
 priv fn paint_results_splits(mut fb: Vec<u8>, mut f: Frame, g: Game, x: i32, y: i32) {
     draw_text(mut fb, mut f, x, y, "SPLITS", 2, COL_INK)
-    let step = if portrait(f) { 18 } else { 20 }
-    for i in 0..SPLIT_N {
-        paint_split_full(mut fb, mut f, g, x, y + row(2) + i.to_i32() * step, i)
+    let step = if portrait(f) { 18 } else { 22 }
+    if portrait(f) {
+        for i in 0..SPLIT_N {
+            paint_split_full(mut fb, mut f, g, x, y + row(2) + i.to_i32() * step, i)
+        }
+    } else {
+        let col_w = (lw(f) - pad_of(f) * 2) / 2
+        for i in 0..4u64 {
+            paint_split_full(mut fb, mut f, g, x, y + row(2) + i.to_i32() * step, i)
+            paint_split_full(mut fb, mut f, g, x + col_w, y + row(2) + i.to_i32() * step, i + 4u64)
+        }
     }
 }
 

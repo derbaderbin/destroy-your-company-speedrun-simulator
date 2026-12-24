@@ -174,7 +174,7 @@ priv fn body_rows(phase: u8, phase_h: i32) -> i32 {
 priv fn fill_h(avail: i32, n: i32, gap: i32) -> i32 {
     if n <= 0 { return 22 }
     let h = (avail - gap * (n - 1)) / n
-    if h < 18 { 18 } else if h > 180 { 180 } else { h }
+    if h < 18 { 18 } else { h }
 }
 
 priv fn light_label(i: u64, on: bool) -> str {
