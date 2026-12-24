@@ -46,7 +46,7 @@ pub fn run_lay(f: Frame) -> RunLay {
         let office_h = if want < 160 { 160 } else { want }
         let split_y = office_y + office_h + 4
         let split_n = 2
-        let phase_y = split_y + row(2) + text_h(2) + 4
+        let phase_y = split_y + row(2) + text_h(2) + 10
         let phase_h = comment_y - gap() - phase_y
         RunLay {
             pad

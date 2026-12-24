@@ -29,10 +29,16 @@ priv fn anim(g: Game, period: u64) -> u64 {
 }
 
 priv fn art_s(h: i32, w: i32) -> i32 {
-    let sh = h / 52
-    let sw = w / 78
+    let sh = h / 48
+    let sw = w / 70
     let s = if sh < sw { sh } else { sw }
-    if s < 2 { 2 } else if s > 8 { 8 } else { s }
+    let capped = if s < 2 { 2 } else if s > 8 { 8 } else { s }
+    let neon = text_w("HELIKEY", 2) + 16
+    let fit = capped
+    while fit > 2 && 8 * fit + 18 * fit + 14 * fit + neon + 16 * fit + 12 > w {
+        fit -= 1
+    }
+    fit
 }
 
 pub fn paint_office_art(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, g: Game) {
@@ -44,28 +50,34 @@ pub fn paint_office_art(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h
     let head = text_h(2) + 6
     pxr(mut fb, f, x, y, w, head, COL_DARK)
     draw_text(mut fb, mut f, x + 8, y + 3, "HELIKEY HQ", 2, COL_INK)
-    let floor = y + h - 8 * s
+    let floor = y + h - 6 * s
     pxr(mut fb, f, x + 2, floor, w - 4, h - (floor - y) - 2, rgb(28u8, 16u8, 18u8))
     paint_ceiling(mut fb, f, x, y + head, w, s, st, g)
-    let win_w = 22 * s
-    let win_h = 20 * s
-    paint_window(mut fb, f, x + 6 * s, y + head + 6 * s, win_w, win_h, st, g)
-    paint_poster(mut fb, f, x + 6 * s + win_w + 4 * s, y + head + 8 * s, s, st)
-    let neon_x = x + 6 * s + win_w + 20 * s
-    paint_neon(mut fb, mut f, neon_x, y + head + 5 * s, s, st, g)
-    let rack_x = x + w - 16 * s
-    paint_rack(mut fb, f, rack_x, y + head + 14 * s, floor - (y + head + 14 * s), s, st, g)
-    paint_plant(mut fb, f, x + 5 * s, floor, s, st)
-    paint_desk(mut fb, f, x + 14 * s, floor, 38 * s, s, st, g)
-    paint_founder(mut fb, f, x + 18 * s, floor - 30 * s, s, st, g)
-    let staff_x = rack_x - 38 * s
-    paint_staff(mut fb, f, staff_x, floor - 26 * s, s, st)
-    if st >= 3u8 { paint_smoke(mut fb, f, x + w - 14 * s, y + head + 10 * s, s, g) }
+    let win_w = 18 * s
+    let win_h = if h > 200 { 18 * s } else { 14 * s }
+    let win_x = x + 4 * s
+    paint_window(mut fb, f, win_x, y + head + 4 * s, win_w, win_h, st, g)
+    let poster_x = win_x + win_w + 3 * s
+    paint_poster(mut fb, f, poster_x, y + head + 5 * s, s, st)
+    let neon_w = text_w("HELIKEY", 2) + 16
+    let rack_x = x + w - 14 * s
+    let neon_x = if poster_x + 16 * s + neon_w + 4 < rack_x { poster_x + 16 * s } else { rack_x - neon_w - 4 }
+    paint_neon(mut fb, mut f, neon_x, y + head + 4 * s, s, st, g)
+    paint_rack(mut fb, f, rack_x, y + head + 12 * s, floor - (y + head + 12 * s), s, st, g)
+    paint_plant(mut fb, f, x + 3 * s, floor, s, st)
+    let founder_x = x + 12 * s
+    paint_desk(mut fb, f, founder_x - 2 * s, floor, 36 * s, s, st, g)
+    paint_founder(mut fb, f, founder_x, floor - 24 * s, s, st, g)
+    let staff_n = if st == 0u8 { 3i32 } else if st == 1u8 { 2i32 } else if st == 2u8 { 1i32 } else { 0i32 }
+    let staff_w = staff_n * 11 * s
+    let staff_x = if rack_x - 3 * s - staff_w > founder_x + 14 * s { rack_x - 3 * s - staff_w } else { founder_x + 14 * s }
+    paint_staff(mut fb, f, staff_x, floor - 20 * s, s, st)
+    if st >= 3u8 { paint_smoke(mut fb, f, rack_x - 2 * s, y + head + 8 * s, s, g) }
     if st >= 4u8 {
-        pxr(mut fb, f, x + 10 * s, floor - 4 * s, 16 * s, 3 * s, COL_PINK)
-        pxr(mut fb, f, x + w / 2, floor - 3 * s, 18 * s, 2 * s, COL_GOLD)
-        pxr(mut fb, f, x + 48 * s, floor - 8 * s, 10 * s, 8 * s, COL_CARD)
-        pxr(mut fb, f, x + 28 * s, floor - 6 * s, 8 * s, 5 * s, COL_MUTED)
+        pxr(mut fb, f, founder_x, floor - 3 * s, 14 * s, 2 * s, COL_PINK)
+        pxr(mut fb, f, x + w / 2, floor - 2 * s, 16 * s, 2 * s, COL_GOLD)
+        pxr(mut fb, f, staff_x, floor - 6 * s, 8 * s, 6 * s, COL_CARD)
+        pxr(mut fb, f, founder_x + 16 * s, floor - 5 * s, 7 * s, 4 * s, COL_MUTED)
     }
 }
 

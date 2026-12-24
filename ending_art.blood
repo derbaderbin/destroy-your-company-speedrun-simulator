@@ -123,7 +123,7 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
             epx(mut fb, f, x + 20, y + 30, w / 3, 3 * s, COL_MUTED)
             epx(mut fb, f, x + 20, y + 38, w / 4, 3 * s, COL_MUTED)
             epx(mut fb, f, x + w - 16 - 14 * s, y + 18, 14 * s, 14 * s, COL_PINK)
-            epx(mut fb, f, x + w / 2, y + h / 2, 12 * s, 8 * s, COL_CREAM)
+            epx(mut fb, f, x + w - 18 - 10 * s, floor - 16 * s, 10 * s, 7 * s, COL_CREAM)
             founder(mut fb, f, x + 16, floor, s, 1u8, rgb(40u8, 70u8, 90u8))
             draw_text(mut fb, mut f, x + 24 + 12 * s, floor - 18 * s, "POST GONE", 3, COL_PINK)
         }
