@@ -36,11 +36,11 @@ priv fn paint_title(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     draw_text(mut fb, mut f, pad, y, "HELIKEY  PARODY RUN", 2, COL_MUTED)
     let office_y = y + row(2)
     if portrait(f) {
-        let office_h = if h >= 760 { 188 } else { 160 }
+        let office_h = if h >= 760 { 228 } else { 160 }
         paint_office(mut fb, mut f, pad, office_y, w - pad * 2, office_h, g)
         let btn_y = office_y + office_h + gap() + 4
         let bw = w - pad * 2
-        let bh = 44
+        let bh = if h >= 760 { 50 } else { 44 }
         let step = bh + 8
         button(mut fb, mut f, pad, btn_y, bw, bh, "TUTORIAL", ACT_TUTORIAL, COL_PINK, COL_DARK)
         button(mut fb, mut f, pad, btn_y + step, bw, bh, "ANY%  COLLAPSE FAST", ACT_ANY, COL_LIME, COL_DARK)

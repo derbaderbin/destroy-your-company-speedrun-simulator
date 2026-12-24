@@ -61,16 +61,20 @@ pub fn paint_office_art(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h
     paint_poster(mut fb, f, poster_x, y + head + 5 * s, s, st)
     let neon_w = text_w("HELIKEY", 2) + 16
     let rack_x = x + w - 14 * s
-    let neon_x = if poster_x + 16 * s + neon_w + 4 < rack_x { poster_x + 16 * s } else { rack_x - neon_w - 4 }
+    let neon_gap = rack_x - (poster_x + 16 * s) - neon_w
+    let neon_x = if neon_gap > 8 { poster_x + 16 * s + neon_gap / 3 } else if poster_x + 16 * s + neon_w + 4 < rack_x { poster_x + 16 * s } else { rack_x - neon_w - 4 }
     paint_neon(mut fb, mut f, neon_x, y + head + 4 * s, s, st, g)
     paint_rack(mut fb, f, rack_x, y + head + 12 * s, floor - (y + head + 12 * s), s, st, g)
     paint_plant(mut fb, f, x + 3 * s, floor, s, st)
     let founder_x = x + 12 * s
-    paint_desk(mut fb, f, founder_x - 2 * s, floor, 36 * s, s, st, g)
+    let desk_w = if w > 420 { 48 * s } else { 36 * s }
+    paint_desk(mut fb, f, founder_x - 2 * s, floor, desk_w, s, st, g)
     paint_founder(mut fb, f, founder_x, floor - 24 * s, s, st, g)
     let staff_n = if st == 0u8 { 3i32 } else if st == 1u8 { 2i32 } else if st == 2u8 { 1i32 } else { 0i32 }
     let staff_w = staff_n * 11 * s
-    let staff_x = if rack_x - 3 * s - staff_w > founder_x + 14 * s { rack_x - 3 * s - staff_w } else { founder_x + 14 * s }
+    let staff_right = rack_x - 3 * s - staff_w
+    let staff_mid = founder_x + 16 * s + (rack_x - founder_x - 16 * s - staff_w) / 2
+    let staff_x = if staff_right > founder_x + 14 * s { if w > 420 { staff_mid } else { staff_right } } else { founder_x + 14 * s }
     paint_staff(mut fb, f, staff_x, floor - 20 * s, s, st)
     if st >= 3u8 { paint_smoke(mut fb, f, rack_x - 2 * s, y + head + 8 * s, s, g) }
     if st >= 4u8 {
