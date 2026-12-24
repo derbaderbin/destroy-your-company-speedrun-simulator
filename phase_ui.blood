@@ -63,8 +63,9 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
         PH_FLOOD => {
             let line = ticket_text(g.ticket_i + g.seed)
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, line, 2, COL_DARK)
-            button(mut fb, mut f, x, btn_y, bw / 2 - 4, bh + 12, "A  REFUND", ACT_A, COL_PINK, COL_DARK)
-            button(mut fb, mut f, x + bw / 2 + 4, btn_y, bw / 2 - 4, bh + 12, "B  SHIP IT", ACT_B, COL_LIME, COL_DARK)
+            let tall = if bh + 20 < lay.phase_h / 3 { lay.phase_h / 3 } else { bh + 20 }
+            button(mut fb, mut f, x, btn_y, bw / 2 - 4, tall, "A  REFUND", ACT_A, COL_PINK, COL_DARK)
+            button(mut fb, mut f, x + bw / 2 + 4, btn_y, bw / 2 - 4, tall, "B  SHIP IT", ACT_B, COL_LIME, COL_DARK)
         }
         PH_BONUS => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "BONUSES ARE A ROUTE AND A TRAP", 2, COL_DARK)
@@ -93,9 +94,10 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
         PH_HEAT => {
             let line = feed_text(g.catch_n + g.seed)
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, line, 2, COL_DARK)
-            button(mut fb, mut f, x, btn_y, bw, bh + 6, "BAT THE REPLY", ACT_SKILL, COL_PINK, COL_DARK)
-            button(mut fb, mut f, x, btn_y + bh + 6 + bgap, bw, bh, "C  DELETE THE POST", ACT_C, COL_CARD, COL_INK)
-            button(mut fb, mut f, x, btn_y + (bh + 6 + bgap) * 2, bw, bh, "D  RISKY LEAK SKIP", ACT_D, COL_GOLD, COL_DARK)
+            let bat_h = if bh + 18 < 48 { 48 } else { bh + 18 }
+            button(mut fb, mut f, x, btn_y, bw, bat_h, "BAT THE REPLY", ACT_SKILL, COL_PINK, COL_DARK)
+            button(mut fb, mut f, x, btn_y + bat_h + bgap, bw, bh, "C  DELETE THE POST", ACT_C, COL_CARD, COL_INK)
+            button(mut fb, mut f, x, btn_y + bat_h + bgap + bh + bgap, bw, bh, "D  RISKY LEAK SKIP", ACT_D, COL_GOLD, COL_DARK)
         }
         PH_CALLOUT => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "SOREN PELL: KINDLY DELETE THIS AND DO NOT CLAIM ACCESS YOU MAY NOT HAVE.", 2, COL_DARK)
@@ -125,7 +127,8 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
         PH_RHYTHM => {
             let pulse = if on_beat(g) { "HIT NOW" } else { "WAIT FOR THE BEAT" }
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, pulse, 2, COL_DARK)
-            button(mut fb, mut f, x, btn_y, bw, bh + 16, "TAP THE BEAT", ACT_SKILL, COL_GOLD, COL_DARK)
+            let tap_h = if bh + 24 < 56 { 56 } else { bh + 24 }
+            button(mut fb, mut f, x, btn_y, bw, tap_h, "TAP THE BEAT", ACT_SKILL, COL_GOLD, COL_DARK)
         }
         PH_SCANDAL => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "COLLECT EVERY SCANDAL", 2, COL_DARK)
@@ -147,7 +150,7 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
 }
 
 priv fn btn_h(lay: RunLay) -> i32 {
-    if lay.phase_h < 160 { 20 } else if lay.phase_h < 200 { 22 } else if lay.phase_h < 240 { 28 } else { 32 }
+    if lay.phase_h < 150 { 22 } else if lay.phase_h < 180 { 28 } else if lay.phase_h < 220 { 32 } else if lay.phase_h < 280 { 36 } else { 40 }
 }
 
 priv fn card(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, title: str) {

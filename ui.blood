@@ -209,7 +209,7 @@ priv fn paint_results(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     let split_h = row(2) + SPLIT_N.to_i32() * step
     let min_scene = if portrait(f) { 108 } else { 120 }
     let room = foot - y - split_h - 18
-    let scene_h = if room < min_scene { min_scene } else if room > 188 { 188 } else { room }
+    let scene_h = if room < min_scene { min_scene } else { room }
     paint_ending_scene(mut fb, mut f, pad, y, w - pad * 2, scene_h, g)
     let split_y = y + scene_h + 8
     paint_results_splits(mut fb, mut f, g, pad, split_y)
