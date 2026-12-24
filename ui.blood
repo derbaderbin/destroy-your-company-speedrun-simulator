@@ -173,7 +173,7 @@ priv fn paint_split_full(mut fb: Vec<u8>, mut f: Frame, g: Game, x: i32, y: i32,
     let tx = if portrait(f) { x + text_w("COLLAPSE", 2) + 8 } else { split_col_time(x) }
     let dx = if portrait(f) { tx + text_w("00:00.000", 2) + 8 } else { split_col_delta(x) }
     if i < g.split_i {
-        let gold = g.save.gold[g.cat.to_u64() * SPLIT_N + i]
+        let gold = g.gold_base[g.cat.to_u64() * SPLIT_N + i]
         let col = if gold == 0u64 || g.splits[i] <= gold { COL_GOLD } else { COL_LIME }
         draw_text(mut fb, mut f, tx, y, format_time(g.splits[i]), 2, col)
         draw_text(mut fb, mut f, dx, y, format_delta(g.splits[i], gold), 2, COL_MUTED)

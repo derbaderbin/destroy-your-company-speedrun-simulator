@@ -55,6 +55,7 @@ pub struct Game {
     lights: u8
     beat_i: u64
     wave: u8
+    gold_base: [u64; 24]
 }
 
 pub fn empty_save() -> Save {
@@ -69,6 +70,7 @@ pub fn empty_save() -> Save {
 }
 
 pub fn new_game(seed: u64, reduced: bool, move save: Save) -> Game {
+    let gold_base = save.gold
     Game {
         screen: SCR_TITLE
         cat: CAT_ANY
@@ -114,6 +116,7 @@ pub fn new_game(seed: u64, reduced: bool, move save: Save) -> Game {
         lights: 0u8
         beat_i: 0
         wave: 0u8
+        gold_base
     }
 }
 

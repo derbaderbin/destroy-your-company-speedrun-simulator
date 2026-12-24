@@ -160,8 +160,10 @@ test "first-run results never print a lone dash delta" {
     let g = results_game()
     assert g.screen == SCR_RESULTS
     for i in 0..SPLIT_N {
-        let gold = g.save.gold[g.cat.to_u64() * SPLIT_N + i]
+        let gold = g.gold_base[g.cat.to_u64() * SPLIT_N + i]
         let d = format_delta(g.splits[i], gold)
         assert d != "-"
+        assert d == "FIRST"
+        assert g.save.gold[g.cat.to_u64() * SPLIT_N + i] == g.splits[i]
     }
 }
