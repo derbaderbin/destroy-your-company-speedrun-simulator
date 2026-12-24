@@ -108,6 +108,52 @@ test "measure fast tutorial" {
     assert g.time_ms <= medal_gold(CAT_TUTORIAL)
 }
 
+test "missed lights can end on status funeral" {
+    let g = new_game(54, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_D)
+    act(mut g, ACT_A)
+    act(mut g, ACT_A)
+    act(mut g, ACT_HOLD)
+    let guard = 0u64
+    while g.phase == PH_SLAM && guard < 400u64 {
+        tick(mut g, 16)
+        if g.slider >= slider_lo(g) && g.slider <= slider_hi(g) { act(mut g, ACT_RELEASE) }
+        guard += 1u64
+    }
+    guard = 0u64
+    while g.phase == PH_FLOOD && guard < 80u64 {
+        tick(mut g, ticket_gap(g) + 20u64)
+        if ticket_refund(g.ticket_i + g.seed) { act(mut g, ACT_A) } else { act(mut g, ACT_B) }
+        guard += 1u64
+    }
+    act(mut g, ACT_C)
+    act(mut g, ACT_A)
+    assert g.phase == PH_STATUS
+    let misses = 0u64
+    while g.trust >= 25 && misses < 20u64 {
+        tick(mut g, light_limit(g) + 40u64)
+        misses += 1u64
+    }
+    guard = 0u64
+    while g.phase == PH_STATUS && guard < 80u64 {
+        tick(mut g, light_gap(g) + 20u64)
+        act(mut g, ACT_SKILL)
+        guard += 1u64
+    }
+    guard = 0u64
+    while g.phase == PH_HEAT && guard < 80u64 {
+        tick(mut g, feed_gap(g) + 20u64)
+        act(mut g, ACT_SKILL)
+        guard += 1u64
+    }
+    dbg(g.trust)
+    dbg(g.ending)
+    dbg(g.phase)
+    assert g.finished
+    assert g.ending == END_STATUS
+}
+
 test "measure fast hundred" {
     let g = new_game(53, false, empty_save())
     play_fast(mut g, CAT_HUNDRED)
