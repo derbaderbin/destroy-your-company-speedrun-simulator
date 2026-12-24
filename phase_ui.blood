@@ -62,9 +62,9 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
         }
         PH_SLAM => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "HOLD TO CUT. RELEASE IN GOLD.", 2, COL_DARK)
-            paint_slider(mut fb, f, x, btn_y, bw, g)
-            let hold_h = if avail > 44 { avail - 36 } else { 32 }
-            button(mut fb, mut f, x, btn_y + 36, bw, hold_h, "HOLD TO CUT", ACT_HOLD, COL_PINK, COL_DARK)
+            paint_slider(mut fb, mut f, x, btn_y, bw, g)
+            let hold_h = if avail > 56 { avail - 48 } else { 32 }
+            button(mut fb, mut f, x, btn_y + 48, bw, hold_h, "HOLD TO CUT", ACT_HOLD, COL_PINK, COL_DARK)
         }
         PH_FLOOD => {
             let line = if g.ticket_i > 0u64 && g.skill_ms < ticket_gap(g) { "NEXT TICKET. DO NOT MASH." } else { ticket_text(g.ticket_i + g.seed) }
@@ -103,7 +103,7 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
         }
         PH_HEAT => {
             let line = if g.catch_n > 0u64 && g.skill_ms < feed_gap(g) { "NEXT REPLY INCOMING. WAIT." } else { feed_text(g.catch_n + g.seed) }
-            let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, line, 2, COL_DARK)
+            paint_feed(mut fb, mut f, x + 8, body_y, bw - 16, line, g)
             let rest = fill_h(avail, 3, bgap)
             let bat_h = if rest + 8 < avail - (rest + bgap) * 2 { rest + 8 } else { rest }
             button(mut fb, mut f, x, btn_y, bw, bat_h, "BAT THE REPLY", ACT_SKILL, COL_PINK, COL_DARK)
@@ -142,7 +142,8 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
         PH_RHYTHM => {
             let pulse = if on_beat(g) { "HIT NOW" } else { "WAIT FOR THE BEAT" }
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, pulse, 2, COL_DARK)
-            button(mut fb, mut f, x, btn_y, bw, fill_h(avail, 1, 0), "TAP THE BEAT", ACT_SKILL, COL_GOLD, COL_DARK)
+            paint_beats(mut fb, f, x, btn_y, bw, g)
+            button(mut fb, mut f, x, btn_y + 28, bw, fill_h(avail - 28, 1, 0), "TAP THE BEAT", ACT_SKILL, COL_GOLD, COL_DARK)
         }
         PH_SCANDAL => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "COLLECT EVERY SCANDAL", 2, COL_DARK)
@@ -193,14 +194,41 @@ priv fn card(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, titl
     draw_text(mut fb, mut f, x + 8, y + 4, title, 2, COL_GOLD)
 }
 
-priv fn paint_slider(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, g: Game) {
-    rect_l(mut fb, f, x, y, w, 28, COL_CREAM)
-    rect_line(mut fb, f, x, y, w, 28, COL_INK)
+priv fn paint_slider(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, g: Game) {
+    rect_l(mut fb, f, x, y, w, 40, COL_CREAM)
+    rect_line(mut fb, f, x, y, w, 40, COL_INK)
     let lo = slider_lo(g)
     let hi = slider_hi(g)
     let gold_x = x + (w * lo) / 100
     let gold_w = (w * (hi - lo)) / 100
-    rect_l(mut fb, f, gold_x, y + 3, gold_w, 22, COL_GOLD)
+    rect_l(mut fb, f, x + 2, y + 16, w - 4, 16, COL_CARD)
+    rect_l(mut fb, f, gold_x, y + 14, gold_w, 20, COL_GOLD)
     let nx = x + ((g.slider * w) / 100)
-    rect_l(mut fb, f, nx, y - 2, 5, 32, COL_PINK)
+    rect_l(mut fb, f, nx, y + 8, 6, 28, COL_PINK)
+    draw_text(mut fb, mut f, x + 6, y + 2, "CUT", 2, COL_DARK)
+    draw_text(mut fb, mut f, gold_x + 4, y + 2, "GOLD", 2, COL_DARK)
+    draw_text(mut fb, mut f, x + w - 8 - text_w("FULL", 2), y + 2, "FULL", 2, COL_DARK)
+}
+
+priv fn paint_feed(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, line: str, g: Game) {
+    let card_h = text_h(2) + 8
+    rect_l(mut fb, f, x, y, w, card_h, COL_CARD)
+    draw_text(mut fb, mut f, x + 6, y + 4, line, 2, COL_INK)
+    if y + card_h + 6 + text_h(2) < y + row(2) * 2 {
+        let older = if g.catch_n > 0u64 { feed_text(g.catch_n + g.seed - 1u64) } else { "THE FEED IS STILL POLITE." }
+        draw_text(mut fb, mut f, x + 6, y + card_h + 4, older, 2, COL_MUTED)
+    }
+}
+
+priv fn paint_beats(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, g: Game) {
+    let n = rhythm_need(g).to_i32()
+    let gap_b = 6
+    let pip = (w - gap_b * (n - 1)) / n
+    for i in 0..n {
+        let px = x + i * (pip + gap_b)
+        let done = i.to_u64() < g.catch_n
+        let live = i.to_u64() == g.catch_n && on_beat(g)
+        let c = if done { COL_LIME } else if live { COL_PINK } else { COL_CARD }
+        rect_l(mut fb, f, px, y, pip, 20, c)
+    }
 }

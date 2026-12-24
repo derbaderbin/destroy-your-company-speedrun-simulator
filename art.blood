@@ -58,12 +58,16 @@ pub fn paint_office_art(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h
     let win_x = x + 4 * s
     paint_window(mut fb, f, win_x, y + head + 4 * s, win_w, win_h, st, g)
     let poster_x = win_x + win_w + 3 * s
-    paint_poster(mut fb, f, poster_x, y + head + 5 * s, s, st)
+    let poster_h = if floor - 24 * s < y + head + 22 * s { 12 * s } else { 16 * s }
+    paint_poster(mut fb, f, poster_x, y + head + 5 * s, s, st, poster_h)
     let neon_w = text_w("HELIKEY", 2) + 16
     let rack_x = x + w - 14 * s
     let neon_gap = rack_x - (poster_x + 16 * s) - neon_w
     let neon_x = if neon_gap > 8 { poster_x + 16 * s + neon_gap / 3 } else if poster_x + 16 * s + neon_w + 4 < rack_x { poster_x + 16 * s } else { rack_x - neon_w - 4 }
     paint_neon(mut fb, mut f, neon_x, y + head + 4 * s, s, st, g)
+    if w > 420 && neon_x + neon_w + 18 * s < rack_x {
+        paint_board(mut fb, f, neon_x + neon_w + 6 * s, y + head + 6 * s, 16 * s, 12 * s, st)
+    }
     paint_rack(mut fb, f, rack_x, y + head + 12 * s, floor - (y + head + 12 * s), s, st, g)
     paint_plant(mut fb, f, x + 3 * s, floor, s, st)
     let founder_x = x + 12 * s
@@ -106,11 +110,21 @@ priv fn paint_window(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, ww: i32, hh: i32
     }
 }
 
-priv fn paint_poster(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: i32, st: u8) {
-    pxr(mut fb, f, x, y, 14 * s, 16 * s, COL_CREAM)
+priv fn paint_poster(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: i32, st: u8, hh: i32) {
+    pxr(mut fb, f, x, y, 14 * s, hh, COL_CREAM)
     pxr(mut fb, f, x + 2 * s, y + 2 * s, 10 * s, 4 * s, if st >= 3u8 { COL_PINK } else { COL_LIME })
-    pxr(mut fb, f, x + 3 * s, y + 8 * s, 8 * s, 2 * s, COL_DARK)
-    pxr(mut fb, f, x + 3 * s, y + 11 * s, 6 * s, 2 * s, COL_MUTED)
+    if hh > 12 * s {
+        pxr(mut fb, f, x + 3 * s, y + 8 * s, 8 * s, 2 * s, COL_DARK)
+        pxr(mut fb, f, x + 3 * s, y + 11 * s, 6 * s, 2 * s, COL_MUTED)
+    }
+}
+
+priv fn paint_board(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, h: i32, st: u8) {
+    pxr(mut fb, f, x, y, w, h, COL_CREAM)
+    pxr(mut fb, f, x + 2, y + 2, w - 4, 3, if st >= 3u8 { COL_PINK } else { COL_GOLD })
+    pxr(mut fb, f, x + 4, y + 8, w - 10, 3, COL_DARK)
+    pxr(mut fb, f, x + 4, y + 14, w / 2, 3, COL_MUTED)
+    if st >= 4u8 { pxr(mut fb, f, x + 3, y + h / 2, w - 6, 3, COL_PINK) }
 }
 
 priv fn paint_neon(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, s: i32, st: u8, g: Game) {

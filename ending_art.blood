@@ -33,7 +33,7 @@ priv fn ending_scale(w: i32, h: i32) -> i32 {
     let sh = h / 22
     let sw = w / 36
     let s = if sh < sw { sh } else { sw }
-    if s < 2 { 2 } else if s > 6 { 6 } else { s }
+    if s < 2 { 2 } else if s > 8 { 8 } else { s }
 }
 
 priv fn founder(mut fb: Vec<u8>, f: Frame, x: i32, floor: i32, s: i32, mood: u8, shirt: Color) {
@@ -57,8 +57,10 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
             let quote_x = x + w - 12 - quote_w
             let bubble_w = quote_x - bubble_x - 12
             ebubble(mut fb, mut f, bubble_x, y + 18 + 8 * s, bubble_w, "KINDLY DELETE THIS", COL_CREAM)
-            for i in 0..5 {
-                let fx = bubble_x + 8 + i.to_i32() * (10 * s)
+            let crowd = if w > 700 { 8i32 } else { 5i32 }
+            for i in 0..crowd {
+                let span = quote_x - bubble_x - 16
+                let fx = bubble_x + 8 + i * (span / crowd)
                 if fx + 10 * s < quote_x - 8 {
                     eface(mut fb, f, fx, floor - 28 * s, if s > 3 { 3 } else { 2 }, 2u8)
                 }
