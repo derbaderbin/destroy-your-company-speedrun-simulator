@@ -118,6 +118,9 @@ test "silent delete skips the spiral" {
     clear_status(mut g)
     assert g.phase == PH_HEAT
     act(mut g, ACT_C)
+    assert g.phase == PH_HEAT
+    tick(mut g, feed_hold(g))
+    act(mut g, ACT_C)
     assert g.ending == END_DELETE
 }
 

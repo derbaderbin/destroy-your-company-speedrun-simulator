@@ -16,7 +16,10 @@ priv fn pitch_act(mut g: Game, action: u8) {
             go_phase(mut g, PH_MASH)
             g.commentary = 5u8
         }
-        ACT_D => after_pitch(mut g, true)
+        ACT_D => {
+            g.time_ms += 20000u64
+            after_pitch(mut g, true)
+        }
         _ => ()
     }
 }
@@ -66,6 +69,7 @@ priv fn price_act(mut g: Game, action: u8) {
         ACT_B => after_price(mut g, false)
         ACT_C => {
             let roll = next_rng(mut g) % 5u64
+            g.time_ms += 12000u64
             if roll == 0u64 {
                 g.time_ms += 4500u64
                 g.commentary = 29u8
@@ -134,11 +138,21 @@ priv fn event_act(mut g: Game, action: u8) {
 priv fn heat_act(mut g: Game, action: u8) {
     match action {
         ACT_C => {
-            add_flag(mut g, FLAG_DELETE)
-            mark_split(mut g)
-            finish(mut g, END_DELETE)
+            if g.phase_ms < feed_hold(g) {
+                g.commentary = 19u8
+                chirp(mut g, SFX_BAD)
+            } else {
+                add_flag(mut g, FLAG_DELETE)
+                mark_split(mut g)
+                finish(mut g, END_DELETE)
+            }
         }
         ACT_D => {
+            if g.phase_ms < feed_hold(g) {
+                g.commentary = 19u8
+                chirp(mut g, SFX_BAD)
+                return
+            }
             add_flag(mut g, FLAG_SKIP)
             let roll = next_rng(mut g) % 5u64
             if roll <= 1u64 {

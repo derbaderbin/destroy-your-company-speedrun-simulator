@@ -17,85 +17,108 @@ priv fn eface(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: i32, mood: u8) {
     } else { epx(mut fb, f, x + 3 * s, y + 7 * s, 4 * s, s, COL_DARK) }
 }
 
+priv fn ebody(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: i32, shirt: Color) {
+    epx(mut fb, f, x, y, 10 * s, 10 * s, shirt)
+    epx(mut fb, f, x + 2 * s, y + 10 * s, 2 * s, 4 * s, COL_DARK)
+    epx(mut fb, f, x + 6 * s, y + 10 * s, 2 * s, 4 * s, COL_DARK)
+}
+
 priv fn ebubble(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, label: str, fill: Color) {
-    epx(mut fb, f, x, y, w, text_h(2) + 10, fill)
+    let bw = if w < text_w(label, 2) + 16 { text_w(label, 2) + 16 } else { w }
+    epx(mut fb, f, x, y, bw, text_h(2) + 10, fill)
     draw_text(mut fb, mut f, x + 8, y + 5, label, 2, COL_DARK)
+}
+
+priv fn ending_scale(h: i32) -> i32 {
+    let s = h / 28
+    if s < 2 { 2 } else if s > 6 { 6 } else { s }
 }
 
 pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, g: Game) {
     epx(mut fb, f, x, y, w, h, COL_PANEL)
     rect_line(mut fb, f, x, y, w, h, COL_PINK)
-    let s = if h / 28 < 2 { 2 } else if h / 28 > 5 { 5 } else { h / 28 }
-    let floor = y + h - 10
+    let s = ending_scale(h)
+    let floor = y + h - 12
     match g.ending {
         END_CALLOUT => {
-            epx(mut fb, f, x + 10, y + 10, w - 20, 10 * s, COL_PINK)
-            draw_text(mut fb, mut f, x + 18, y + 10 + (10 * s - text_h(2)) / 2, "PUBLIC REPLY", 2, COL_DARK)
-            eface(mut fb, f, x + 18, floor - 22 * s, s, 1u8)
-            epx(mut fb, f, x + 18, floor - 12 * s, 10 * s, 10 * s, rgb(40u8, 70u8, 90u8))
-            ebubble(mut fb, mut f, x + 18 + 14 * s, y + 14 + 10 * s, w - 50 - 14 * s, "KINDLY DELETE THIS", COL_CREAM)
-            epx(mut fb, f, x + w - 28, floor - 18 * s, 8 * s, 12 * s, COL_GOLD)
+            epx(mut fb, f, x + 8, y + 8, w - 16, 8 * s, COL_PINK)
+            draw_text(mut fb, mut f, x + 16, y + 8 + (8 * s - text_h(2)) / 2, "PUBLIC REPLY", 2, COL_DARK)
+            eface(mut fb, f, x + 16, floor - 24 * s, s, 1u8)
+            ebody(mut fb, f, x + 16, floor - 14 * s, s, rgb(40u8, 70u8, 90u8))
+            ebubble(mut fb, mut f, x + 20 + 12 * s, y + 12 + 8 * s, w - 48 - 12 * s, "KINDLY DELETE THIS", COL_CREAM)
+            epx(mut fb, f, x + w - 10 - 8 * s, floor - 16 * s, 8 * s, 12 * s, COL_GOLD)
+            epx(mut fb, f, x + w - 8 - 6 * s, floor - 12 * s, 4 * s, 4 * s, COL_DARK)
         }
         END_RATIO => {
             for i in 0..7 {
-                let ix = x + 14 + (i.to_i32() * (w - 36)) / 7
-                let iy = y + 12 + (i % 2u64).to_i32() * 8
+                let ix = x + 12 + (i.to_i32() * (w - 36)) / 7
+                let iy = y + 10 + (i % 2u64).to_i32() * 10
                 eface(mut fb, f, ix, iy, if s > 2 { 2 } else { s }, 1u8)
             }
-            eface(mut fb, f, x + 18, floor - 22 * s, s, 2u8)
-            epx(mut fb, f, x + 18, floor - 12 * s, 10 * s, 10 * s, rgb(40u8, 70u8, 90u8))
-            draw_text(mut fb, mut f, x + 18 + 14 * s, floor - 16 * s, "RATIO'D", 2, COL_GOLD)
+            eface(mut fb, f, x + 16, floor - 24 * s, s, 2u8)
+            ebody(mut fb, f, x + 16, floor - 14 * s, s, rgb(40u8, 70u8, 90u8))
+            draw_text(mut fb, mut f, x + 20 + 12 * s, floor - 18 * s, "RATIO'D", 3, COL_GOLD)
+            epx(mut fb, f, x + w / 2, y + 8 * s, w / 2 - 16, 6, COL_PINK)
         }
         END_CHARGEBACK => {
-            epx(mut fb, f, x + 16, y + 18, 22 * s, 14 * s, COL_GOLD)
-            epx(mut fb, f, x + 20, y + 24, 14 * s, 3 * s, COL_DARK)
-            epx(mut fb, f, x + 16 + 10 * s, y + 28, 22 * s, 14 * s, COL_PINK)
-            epx(mut fb, f, x + 20 + 10 * s, y + 34, 14 * s, 3 * s, COL_DARK)
-            eface(mut fb, f, x + w - 16 - 12 * s, floor - 22 * s, s, 1u8)
-            draw_text(mut fb, mut f, x + 18, floor - 8 * s, "REFUNDED", 2, COL_CREAM)
+            epx(mut fb, f, x + 14, y + 16, 20 * s, 12 * s, COL_GOLD)
+            epx(mut fb, f, x + 18, y + 22, 12 * s, 3 * s, COL_DARK)
+            epx(mut fb, f, x + 14 + 10 * s, y + 28, 20 * s, 12 * s, COL_PINK)
+            epx(mut fb, f, x + 18 + 10 * s, y + 34, 12 * s, 3 * s, COL_DARK)
+            eface(mut fb, f, x + w - 16 - 12 * s, floor - 24 * s, s, 1u8)
+            ebody(mut fb, f, x + w - 16 - 12 * s, floor - 14 * s, s, COL_GOLD)
+            draw_text(mut fb, mut f, x + 16, floor - 10 * s, "REFUNDED", 3, COL_CREAM)
         }
         END_DEMO => {
-            epx(mut fb, f, x + 16, y + 16, 28 * s, 20 * s, COL_DARK)
-            epx(mut fb, f, x + 20, y + 22, 20 * s, 12 * s, COL_CARD)
-            epx(mut fb, f, x + 24, y + 26, 8 * s, 4 * s, COL_MUTED)
-            epx(mut fb, f, x + 16 + 30 * s, y + h / 2, 10 * s, 4 * s, COL_GOLD)
-            epx(mut fb, f, x + 16 + 40 * s, y + h / 2 - 8, 4 * s, 16 * s, COL_PINK)
-            draw_text(mut fb, mut f, x + 18, floor - 8 * s, "UNPLUGGED", 2, COL_INK)
+            epx(mut fb, f, x + 14, y + 14, 26 * s, 18 * s, COL_DARK)
+            epx(mut fb, f, x + 18, y + 20, 18 * s, 10 * s, COL_CARD)
+            epx(mut fb, f, x + 22, y + 24, 8 * s, 4 * s, COL_MUTED)
+            epx(mut fb, f, x + 18 + 28 * s, y + h / 2, 10 * s, 4 * s, COL_GOLD)
+            epx(mut fb, f, x + 18 + 38 * s, y + h / 2 - 10, 5 * s, 20 * s, COL_PINK)
+            eface(mut fb, f, x + 16, floor - 24 * s, s, 2u8)
+            ebody(mut fb, f, x + 16, floor - 14 * s, s, rgb(40u8, 70u8, 90u8))
+            draw_text(mut fb, mut f, x + 20 + 12 * s, floor - 16 * s, "UNPLUGGED", 3, COL_INK)
         }
         END_STREAM => {
-            epx(mut fb, f, x + 14, y + 12, 30 * s, 22 * s, COL_DARK)
-            eface(mut fb, f, x + 14 + 10 * s, y + 18, s, 2u8)
-            epx(mut fb, f, x + 18, y + 16, 8 * s, 4 * s, COL_PINK)
-            draw_text(mut fb, mut f, x + 20, y + 16, "LIVE", 2, COL_CREAM)
-            draw_text(mut fb, mut f, x + 18 + 32 * s, y + h / 2, "MELTDOWN", 2, COL_GOLD)
+            epx(mut fb, f, x + 12, y + 12, w - 24, h - 28, COL_DARK)
+            epx(mut fb, f, x + 16, y + 16, 10 * s, 5 * s, COL_PINK)
+            draw_text(mut fb, mut f, x + 18, y + 16 + (5 * s - text_h(2)) / 2, "LIVE", 2, COL_CREAM)
+            eface(mut fb, f, x + w / 2 - 5 * s, y + h / 2 - 8 * s, s, 2u8)
+            ebody(mut fb, f, x + w / 2 - 5 * s, y + h / 2 + 2 * s, s, rgb(40u8, 70u8, 90u8))
+            draw_text(mut fb, mut f, x + 18, floor - 10 * s, "MELTDOWN", 3, COL_GOLD)
         }
         END_DELETE => {
-            epx(mut fb, f, x + 16, y + 16, 32 * s, 20 * s, COL_CARD)
-            epx(mut fb, f, x + 22, y + 24, 20 * s, 3 * s, COL_MUTED)
-            epx(mut fb, f, x + 22, y + 32, 12 * s, 3 * s, COL_MUTED)
-            epx(mut fb, f, x + 16 + 36 * s, y + 22, 10 * s, 10 * s, COL_PINK)
-            draw_text(mut fb, mut f, x + 18, floor - 8 * s, "POST GONE", 2, COL_PINK)
+            epx(mut fb, f, x + 14, y + 16, w / 2, 16 * s, COL_CARD)
+            epx(mut fb, f, x + 20, y + 24, w / 2 - 16, 3 * s, COL_MUTED)
+            epx(mut fb, f, x + 20, y + 32, w / 3, 3 * s, COL_MUTED)
+            epx(mut fb, f, x + w - 14 - 10 * s, y + 22, 10 * s, 10 * s, COL_PINK)
+            eface(mut fb, f, x + 16, floor - 24 * s, s, 1u8)
+            ebody(mut fb, f, x + 16, floor - 14 * s, s, rgb(40u8, 70u8, 90u8))
+            draw_text(mut fb, mut f, x + 20 + 12 * s, floor - 16 * s, "POST GONE", 3, COL_PINK)
         }
         END_HUNDRED => {
-            epx(mut fb, f, x + 16, y + 18, 14 * s, 22 * s, COL_DARK)
-            epx(mut fb, f, x + 16 + 16 * s, y + 24, 14 * s, 20 * s, COL_CARD)
-            epx(mut fb, f, x + 16 + 32 * s, y + 30, 14 * s, 18 * s, COL_PINK)
-            epx(mut fb, f, x + 20, y + 24, 8 * s, 3 * s, COL_GOLD)
-            epx(mut fb, f, x + 20 + 16 * s, y + 30, 8 * s, 3 * s, COL_GOLD)
-            epx(mut fb, f, x + 20 + 32 * s, y + 36, 8 * s, 3 * s, COL_GOLD)
-            draw_text(mut fb, mut f, x + 18, floor - 8 * s, "BINDER FULL", 2, COL_GOLD)
+            epx(mut fb, f, x + 14, y + 16, 12 * s, 20 * s, COL_DARK)
+            epx(mut fb, f, x + 14 + 14 * s, y + 22, 12 * s, 18 * s, COL_CARD)
+            epx(mut fb, f, x + 14 + 28 * s, y + 28, 12 * s, 16 * s, COL_PINK)
+            epx(mut fb, f, x + 18, y + 22, 6 * s, 3 * s, COL_GOLD)
+            epx(mut fb, f, x + 18 + 14 * s, y + 28, 6 * s, 3 * s, COL_GOLD)
+            epx(mut fb, f, x + 18 + 28 * s, y + 34, 6 * s, 3 * s, COL_GOLD)
+            eface(mut fb, f, x + w - 16 - 12 * s, floor - 24 * s, s, 2u8)
+            ebody(mut fb, f, x + w - 16 - 12 * s, floor - 14 * s, s, COL_PINK)
+            draw_text(mut fb, mut f, x + 16, floor - 10 * s, "BINDER FULL", 3, COL_GOLD)
         }
         END_STATUS => {
             for i in 0..4 {
                 let c = if i == 3 { COL_CARD } else { COL_PINK }
-                epx(mut fb, f, x + 16 + i.to_i32() * 12 * s, y + 20, 10 * s, 10 * s, c)
+                epx(mut fb, f, x + 14 + i.to_i32() * ((w - 36) / 4), y + 16, (w - 48) / 4, 8 * s, c)
             }
-            epx(mut fb, f, x + 16, y + 24 + 12 * s, w - 32, 8 * s, COL_DARK)
-            eface(mut fb, f, x + 18, floor - 20 * s, s, 1u8)
-            draw_text(mut fb, mut f, x + 18 + 14 * s, floor - 14 * s, "ALL DOWN", 2, COL_GOLD)
+            epx(mut fb, f, x + 14, y + 20 + 8 * s, w - 28, 6 * s, COL_DARK)
+            eface(mut fb, f, x + 16, floor - 22 * s, s, 1u8)
+            ebody(mut fb, f, x + 16, floor - 12 * s, s, rgb(40u8, 70u8, 90u8))
+            draw_text(mut fb, mut f, x + 20 + 12 * s, floor - 16 * s, "ALL DOWN", 3, COL_GOLD)
         }
         _ => {
-            epx(mut fb, f, x + 16, y + 20, 40, 20, COL_CARD)
+            epx(mut fb, f, x + 16, y + 20, w - 32, h - 40, COL_CARD)
         }
     }
 }

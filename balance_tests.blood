@@ -208,6 +208,35 @@ test "measure perfect hundred" {
     assert g.time_ms <= medal_gold(CAT_HUNDRED)
 }
 
+test "skip route cannot gold quickly" {
+    let g = new_game(39, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_D)
+    act(mut g, ACT_A)
+    act(mut g, ACT_C)
+    let n = 0u64
+    while g.phase == PH_FLOOD && n < 800u64 {
+        tick(mut g, 20)
+        if ticket_refund(g.ticket_i + g.seed) { act(mut g, ACT_A) } else { act(mut g, ACT_B) }
+        n += 1u64
+    }
+    act(mut g, ACT_A)
+    act(mut g, ACT_A)
+    n = 0u64
+    while g.phase == PH_STATUS && n < 1200u64 {
+        tick(mut g, 20)
+        act(mut g, ACT_SKILL)
+        n += 1u64
+    }
+    tick(mut g, feed_hold(g))
+    act(mut g, ACT_C)
+    dbg(g.time_ms)
+    dbg(g.phase)
+    assert g.finished
+    assert g.ending == END_DELETE
+    assert g.time_ms > medal_gold(CAT_ANY)
+}
+
 test "button spam cannot medal quickly" {
     let g = new_game(35, false, empty_save())
     spam_run(mut g)

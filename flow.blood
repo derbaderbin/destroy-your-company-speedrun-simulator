@@ -48,6 +48,11 @@ priv fn arrive_callout(mut g: Game) {
         finish(mut g, END_HUNDRED)
         return
     }
+    if g.trust < 25 && g.cat != CAT_HUNDRED {
+        mark_split(mut g)
+        finish(mut g, END_STATUS)
+        return
+    }
     add_flag(mut g, FLAG_CALLOUT)
     mark_split(mut g)
     g.heat = add_stat(g.heat, 40)
@@ -59,17 +64,9 @@ priv fn arrive_callout(mut g: Game) {
 }
 
 priv fn finish_or_continue_status(mut g: Game) {
-    if g.cat == CAT_HUNDRED {
-        go_phase(mut g, PH_HEAT)
-        start_feed(mut g)
-        g.commentary = 7u8
-    } else if g.trust < 25 {
-        finish(mut g, END_STATUS)
-    } else {
-        go_phase(mut g, PH_HEAT)
-        start_feed(mut g)
-        g.commentary = 7u8
-    }
+    go_phase(mut g, PH_HEAT)
+    start_feed(mut g)
+    g.commentary = 7u8
 }
 
 priv fn after_pitch(mut g: Game, risky: bool) {
