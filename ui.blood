@@ -36,29 +36,30 @@ priv fn paint_title(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     draw_text(mut fb, mut f, pad, y, "HELIKEY  PARODY RUN", 2, COL_MUTED)
     let office_y = y + row(2)
     if portrait(f) {
-        let office_h = if h >= 760 { 200 } else { 160 }
+        let short = h < 700
+        let office_h = if h >= 760 { 200 } else if short { 132 } else { 160 }
         paint_office(mut fb, mut f, pad, office_y, w - pad * 2, office_h, g)
         let btn_y = office_y + office_h + gap() + 4
         let bw = w - pad * 2
-        let bh = if h >= 760 { 50 } else { 44 }
-        let step = bh + 8
+        let bh = if h >= 760 { 50 } else if short { 38 } else { 44 }
+        let step = bh + if short { 6 } else { 8 }
         button(mut fb, mut f, pad, btn_y, bw, bh, "TUTORIAL", ACT_TUTORIAL, COL_PINK, COL_DARK)
         button(mut fb, mut f, pad, btn_y + step, bw, bh, "ANY%  COLLAPSE FAST", ACT_ANY, COL_LIME, COL_DARK)
         button(mut fb, mut f, pad, btn_y + step * 2, bw, bh, "100%  EVERY SCANDAL", ACT_HUNDRED, COL_GOLD, COL_DARK)
         button(mut fb, mut f, pad, btn_y + step * 3, bw, bh - 4, "INSPIRED BY", ACT_ABOUT, COL_CARD, COL_INK)
-        let pb_y = btn_y + step * 3 + bh + 8
+        let pb_y = btn_y + step * 3 + bh + if short { 6 } else { 8 }
+        let line = if short { 16 } else { row(2) }
         draw_text(mut fb, mut f, pad, pb_y, "PERSONAL BESTS", 2, COL_INK)
-        draw_pb(mut fb, mut f, pad, pb_y + row(2), "TUTORIAL", pb_of(g.save, CAT_TUTORIAL))
-        draw_pb(mut fb, mut f, pad, pb_y + row(2) * 2, "ANY%", pb_of(g.save, CAT_ANY))
-        draw_pb(mut fb, mut f, pad, pb_y + row(2) * 3, "100%", pb_of(g.save, CAT_HUNDRED))
-        draw_text(mut fb, mut f, pad, pb_y + row(2) * 4 + 4, real_life_label(), 2, COL_GOLD)
-        draw_text(mut fb, mut f, pad, pb_y + row(2) * 5 + 4, "MEDALS ARE THE REAL RACE", 2, COL_MUTED)
-        if h >= 760 {
-            draw_text(mut fb, mut f, pad, pb_y + row(2) * 6 + 8, "WORLD RECORD", 2, COL_INK)
-            draw_target(mut fb, mut f, pad, pb_y + row(2) * 7 + 8, "TUTORIAL", wr_time(CAT_TUTORIAL), medal_gold(CAT_TUTORIAL))
-            draw_target(mut fb, mut f, pad, pb_y + row(2) * 8 + 8, "ANY%", wr_time(CAT_ANY), medal_gold(CAT_ANY))
-            draw_target(mut fb, mut f, pad, pb_y + row(2) * 9 + 8, "100%", wr_time(CAT_HUNDRED), medal_gold(CAT_HUNDRED))
-        }
+        draw_pb(mut fb, mut f, pad, pb_y + line, "TUTORIAL", pb_of(g.save, CAT_TUTORIAL))
+        draw_pb(mut fb, mut f, pad, pb_y + line * 2, "ANY%", pb_of(g.save, CAT_ANY))
+        draw_pb(mut fb, mut f, pad, pb_y + line * 3, "100%", pb_of(g.save, CAT_HUNDRED))
+        draw_text(mut fb, mut f, pad, pb_y + line * 4 + 2, real_life_label(), 2, COL_GOLD)
+        draw_text(mut fb, mut f, pad, pb_y + line * 5 + 2, "MEDALS ARE THE REAL RACE", 2, COL_MUTED)
+        let wr_y = pb_y + line * 6 + if short { 4 } else { 8 }
+        draw_text(mut fb, mut f, pad, wr_y, "WORLD RECORD", 2, COL_INK)
+        draw_target(mut fb, mut f, pad, wr_y + line, "TUTORIAL", wr_time(CAT_TUTORIAL), medal_gold(CAT_TUTORIAL))
+        draw_target(mut fb, mut f, pad, wr_y + line * 2, "ANY%", wr_time(CAT_ANY), medal_gold(CAT_ANY))
+        draw_target(mut fb, mut f, pad, wr_y + line * 3, "100%", wr_time(CAT_HUNDRED), medal_gold(CAT_HUNDRED))
     } else {
         let left_w = w / 2 - pad - 8
         let office_h = h - office_y - 16

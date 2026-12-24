@@ -92,26 +92,46 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
         }
         END_RATIO => {
             crowd_row(mut fb, f, x + 12, y + 10, w - 28, s, if wide { 12i32 } else { 8i32 })
-            founder(mut fb, f, x + 16, floor, s, 2u8, rgb(40u8, 70u8, 90u8))
-            draw_text(mut fb, mut f, x + 24 + 12 * s, floor - 20 * s, "RATIO'D", 3, COL_GOLD)
-            let bar_x = x + w / 3
-            epx(mut fb, f, bar_x, y + h / 2, w / 2, 8, COL_PINK)
-            epx(mut fb, f, bar_x, y + h / 2 + 14, w / 3, 6, COL_GOLD)
             if wide {
-                epx(mut fb, f, x + w - 16 - 28 * s, floor - 18 * s, 28 * s, 10 * s, COL_CARD)
-                epx(mut fb, f, x + w - 12 - 24 * s, floor - 14 * s, 16 * s, 3 * s, COL_PINK)
+                crowd_row(mut fb, f, x + 28, y + 28, w - 56, s, 9i32)
+            }
+            founder(mut fb, f, x + 16, floor, s, 2u8, rgb(40u8, 70u8, 90u8))
+            let label_x = x + 28 + 12 * s
+            let label_y = y + h / 2 - text_h(3) - 8
+            draw_text(mut fb, mut f, label_x, label_y, "RATIO'D", 3, COL_GOLD)
+            let bar_x = label_x
+            let bar_y = label_y + text_h(3) + 8
+            let bar_w = if x + w - 16 - bar_x > 40 { x + w - 16 - bar_x } else { 40 }
+            epx(mut fb, f, bar_x, bar_y, bar_w, 8, COL_PINK)
+            epx(mut fb, f, bar_x, bar_y + 14, bar_w * 2 / 3, 6, COL_GOLD)
+            let card_y = bar_y + 28
+            if card_y + 8 * s < floor {
+                let card_w = if wide { (x + w - 16 - bar_x) / 2 - 8 } else { w / 2 }
+                epx(mut fb, f, bar_x, card_y, card_w, 8 * s, COL_CARD)
+                epx(mut fb, f, bar_x + 8, card_y + 2 * s, card_w - 20, 2 * s, COL_PINK)
+                epx(mut fb, f, bar_x + 8, card_y + 5 * s, card_w / 2, 2 * s, COL_MUTED)
+                if wide {
+                    let card2_x = bar_x + card_w + 12
+                    epx(mut fb, f, card2_x, card_y + 2 * s, card_w, 8 * s, COL_DARK)
+                    epx(mut fb, f, card2_x + 8, card_y + 4 * s, card_w - 20, 2 * s, COL_GOLD)
+                    epx(mut fb, f, card2_x + 8, card_y + 7 * s, card_w / 2, 2 * s, COL_PINK)
+                }
             }
         }
         END_CHARGEBACK => {
-            let card_w = if wide { 28 * s } else { 22 * s }
+            let founder_x = x + w - 16 - 12 * s
+            let want_w = if wide { 28 * s } else { 22 * s }
+            let room = founder_x - (x + 20 + 20 * s)
+            let card_w = if want_w < room { want_w } else if room > 12 * s { room } else { 12 * s }
             let card_h = if wide { 16 * s } else { 14 * s }
-            epx(mut fb, f, x + 12, y + 14, card_w, card_h, COL_GOLD)
-            epx(mut fb, f, x + 18, y + 20, card_w - 10 * s, 3 * s, COL_DARK)
-            epx(mut fb, f, x + 12 + 10 * s, y + 14 + card_h / 2, card_w, card_h, COL_PINK)
-            epx(mut fb, f, x + 18 + 10 * s, y + 20 + card_h / 2, card_w - 10 * s, 3 * s, COL_DARK)
-            epx(mut fb, f, x + 12 + 20 * s, y + 14 + card_h, card_w - 4 * s, card_h - 2 * s, COL_CREAM)
-            founder(mut fb, f, x + w - 16 - 12 * s, floor, s, 1u8, COL_GOLD)
-            draw_text(mut fb, mut f, x + 16, floor - 10 * s - text_h(3), "REFUNDED", 3, COL_CREAM)
+            draw_text(mut fb, mut f, x + 16, y + 12, "REFUNDED", 3, COL_CREAM)
+            let card_top = y + 16 + text_h(3)
+            epx(mut fb, f, x + 12, card_top, card_w, card_h, COL_GOLD)
+            epx(mut fb, f, x + 18, card_top + 6, card_w - 10 * s, 3 * s, COL_DARK)
+            epx(mut fb, f, x + 12 + 10 * s, card_top + card_h / 2, card_w, card_h, COL_PINK)
+            epx(mut fb, f, x + 18 + 10 * s, card_top + 6 + card_h / 2, card_w - 10 * s, 3 * s, COL_DARK)
+            epx(mut fb, f, x + 12 + 20 * s, card_top + card_h, card_w - 4 * s, card_h - 2 * s, COL_CREAM)
+            founder(mut fb, f, founder_x, floor, s, 1u8, COL_GOLD)
             if wide {
                 epx(mut fb, f, x + w / 2 - 8 * s, y + h / 2, 16 * s, 4 * s, COL_CARD)
                 epx(mut fb, f, x + w / 2 - 4 * s, y + h / 2 + 10, 20 * s, 4 * s, COL_PINK)
