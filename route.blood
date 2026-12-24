@@ -76,25 +76,7 @@ priv fn slam_act(mut g: Game, action: u8) {
 }
 
 priv fn flood_act(mut g: Game, action: u8) {
-    if action == ACT_B {
-        g.time_ms += 2500u64
-        g.users = add_stat(g.users, 0 - 10)
-        g.trust = add_stat(g.trust, 0 - 8)
-        after_flood(mut g)
-        g.commentary = 30u8
-        return
-    }
-    if action != ACT_SKILL && action != ACT_A { return }
-    if slam_hit(g) && g.armed {
-        g.armed = false
-        g.catch_n += 1u64
-        chirp(mut g, SFX_TICK)
-        if g.catch_n >= catch_need(g) && g.phase_ms >= 12000u64 { after_flood(mut g) }
-    } else if !slam_hit(g) {
-        chirp(mut g, SFX_BAD)
-        g.time_ms += 500u64
-        bump(mut g)
-    }
+    ticket_skill(mut g, action)
 }
 
 priv fn bonus_act(mut g: Game, action: u8) {

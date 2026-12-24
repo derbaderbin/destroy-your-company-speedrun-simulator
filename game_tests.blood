@@ -11,10 +11,11 @@ fn tap_words(mut g: Game) {
 
 fn slam_until(mut g: Game, need: u64) {
     let guard = 0u64
-    while g.phase == PH_FLOOD && guard < 1200u64 {
-        tick(mut g, 20)
-        if g.catch_n < need && slam_window(g) { act(mut g, ACT_SKILL) }
+    while g.phase == PH_FLOOD && guard < 40u64 {
+        let want_refund = ticket_refund(g.ticket_i + g.seed)
+        if want_refund { act(mut g, ACT_A) } else { act(mut g, ACT_B) }
         guard += 1u64
+        let _ = need
     }
 }
 
@@ -211,6 +212,19 @@ fn slide_into_gold(mut g: Game) {
         }
         guard += 1u64
     }
+}
+
+test "wrong ticket sort costs time" {
+    let g = new_game(24, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_D)
+    tick(mut g, 10200)
+    act(mut g, ACT_C)
+    assert g.phase == PH_FLOOD
+    let want = ticket_refund(g.ticket_i + g.seed)
+    let before = g.time_ms
+    if want { act(mut g, ACT_B) } else { act(mut g, ACT_A) }
+    assert g.time_ms >= before + 800u64
 }
 
 test "price slider miss costs time" {

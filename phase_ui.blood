@@ -51,10 +51,10 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
             button(mut fb, mut f, x, btn_y + 30, bw, bh + 8, "HOLD TO CUT", ACT_HOLD, COL_PINK, COL_DARK)
         }
         PH_FLOOD => {
-            let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "CATCH TICKETS IN THE GOLD", 2, COL_DARK)
-            paint_needle(mut fb, f, x, btn_y, bw, g.needle)
-            button(mut fb, mut f, x, btn_y + 30, bw, bh, "CATCH", ACT_SKILL, COL_LIME, COL_DARK)
-            button(mut fb, mut f, x, btn_y + 30 + bh + 4, bw, bh, "B  IGNORE THE FLOOD", ACT_B, COL_CARD, COL_INK)
+            let line = ticket_text(g.ticket_i + g.seed)
+            let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, line, 2, COL_DARK)
+            button(mut fb, mut f, x, btn_y, bw / 2 - 4, bh + 12, "A  REFUND", ACT_A, COL_PINK, COL_DARK)
+            button(mut fb, mut f, x + bw / 2 + 4, btn_y, bw / 2 - 4, bh + 12, "B  SHIP IT", ACT_B, COL_LIME, COL_DARK)
         }
         PH_BONUS => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "BONUSES ARE A ROUTE AND A TRAP", 2, COL_DARK)

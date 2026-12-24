@@ -29,17 +29,7 @@ pub fn tick(mut g: Game, dt_ms: u64) {
         g.trust = add_stat(g.trust, 0 - 6)
         bump(mut g)
     }
-    if g.phase == PH_FLOOD && g.phase_ms >= 12000u64 && g.catch_n >= catch_need(g) {
-        after_flood(mut g)
-    }
-    if g.phase == PH_FLOOD && g.skill_ms >= 16000u64 && g.catch_n < catch_need(g) {
-        chirp(mut g, SFX_BAD)
-        g.commentary = 21u8
-        g.skill_ms = 0
-        g.time_ms += 1500u64
-        g.users = add_stat(g.users, 0 - 8)
-        bump(mut g)
-    }
+    tick_tickets(mut g)
     if g.phase == PH_HEAT && g.phase_ms >= heat_wait(g) {
         arrive_callout(mut g)
     }
