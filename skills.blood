@@ -113,6 +113,52 @@ pub fn ticket_skill(mut g: Game, action: u8) {
     if g.catch_n >= ticket_need(g) { after_flood(mut g) }
 }
 
+pub fn feed_need(g: Game) -> u64 {
+    if g.cat == CAT_TUTORIAL { 4u64 } else if g.cat == CAT_HUNDRED { 8u64 } else { 6u64 }
+}
+
+pub fn feed_limit(g: Game) -> u64 {
+    let base = if g.cat == CAT_TUTORIAL { 3200u64 } else { 1800u64 }
+    let cut = (g.hype / 12).to_u64() * 40u64
+    if base > cut + 700u64 { base - cut } else { 700u64 }
+}
+
+pub fn start_feed(mut g: Game) {
+    g.feed_live = 1
+    g.catch_n = 0
+    g.skill_ms = 0
+}
+
+pub fn tick_feed(mut g: Game) {
+    if g.phase != PH_HEAT { return }
+    if g.feed_live == 0u64 {
+        g.feed_live = 1
+        g.skill_ms = 0
+        return
+    }
+    if g.skill_ms < feed_limit(g) { return }
+    chirp(mut g, SFX_BAD)
+    g.commentary = 37u8
+    g.time_ms += 1200u64
+    g.skill_ms = 0
+    g.heat = add_stat(g.heat, 6)
+    bump(mut g)
+}
+
+pub fn feed_skill(mut g: Game, action: u8) {
+    if action != ACT_A && action != ACT_SKILL && action != ACT_B { return }
+    if g.feed_live == 0u64 { return }
+    g.catch_n += 1u64
+    g.skill_ms = 0
+    chirp(mut g, SFX_TICK)
+    if g.catch_n >= feed_need(g) {
+        g.feed_live = 0
+        arrive_callout(mut g)
+    } else {
+        g.feed_live = 1
+    }
+}
+
 pub fn words_skill(mut g: Game, action: u8) {
     if action < ACT_W0 || action > ACT_W5 { return }
     let pick = (action - ACT_W0).to_u64()

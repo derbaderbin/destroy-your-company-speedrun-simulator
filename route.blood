@@ -118,12 +118,6 @@ priv fn event_act(mut g: Game, action: u8) {
 
 priv fn heat_act(mut g: Game, action: u8) {
     match action {
-        ACT_A => g.commentary = 19u8
-        ACT_B => {
-            chirp(mut g, SFX_CLICK)
-            g.commentary = 19u8
-            if g.phase_ms >= heat_wait(g) { arrive_callout(mut g) }
-        }
         ACT_C => {
             add_flag(mut g, FLAG_DELETE)
             mark_split(mut g)
@@ -133,18 +127,17 @@ priv fn heat_act(mut g: Game, action: u8) {
             add_flag(mut g, FLAG_SKIP)
             let roll = next_rng(mut g) % 5u64
             if roll <= 1u64 {
-                g.time_ms += 12000u64
+                g.time_ms += 4000u64
                 g.heat = add_stat(g.heat, 20)
                 g.commentary = 31u8
                 chirp(mut g, SFX_BAD)
                 bump(mut g)
             } else {
-                g.phase_ms = heat_wait(g)
                 g.commentary = 32u8
                 arrive_callout(mut g)
             }
         }
-        _ => ()
+        _ => feed_skill(mut g, action)
     }
 }
 

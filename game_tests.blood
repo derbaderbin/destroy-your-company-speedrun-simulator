@@ -9,6 +9,14 @@ fn tap_words(mut g: Game) {
     }
 }
 
+fn bat_feed(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_HEAT && guard < 20u64 {
+        act(mut g, ACT_SKILL)
+        guard += 1u64
+    }
+}
+
 fn slam_until(mut g: Game, need: u64) {
     let guard = 0u64
     while g.phase == PH_FLOOD && guard < 40u64 {
@@ -42,7 +50,7 @@ fn play_tutorial(mut g: Game) {
     act(mut g, ACT_A)
     clear_status(mut g)
     act(mut g, ACT_B)
-    tick(mut g, 40000)
+    bat_feed(mut g)
     act(mut g, ACT_A)
     act(mut g, ACT_A)
 }
@@ -89,7 +97,7 @@ test "ratio route is a distinct ending" {
     act(mut g, ACT_A)
     clear_status(mut g)
     act(mut g, ACT_B)
-    tick(mut g, 110000)
+    bat_feed(mut g)
     act(mut g, ACT_A)
     act(mut g, ACT_B)
     assert g.ending == END_RATIO
@@ -105,6 +113,7 @@ test "silent delete skips the spiral" {
     act(mut g, ACT_A)
     act(mut g, ACT_A)
     clear_status(mut g)
+    assert g.phase == PH_HEAT
     act(mut g, ACT_C)
     assert g.ending == END_DELETE
 }
@@ -121,7 +130,7 @@ test "demo mash then unplug" {
     act(mut g, ACT_A)
     clear_status(mut g)
     act(mut g, ACT_B)
-    tick(mut g, 110000)
+    bat_feed(mut g)
     if g.phase == PH_STATUS {
         let n = 0u64
         while g.phase == PH_STATUS && n < 400u64 {
@@ -212,6 +221,22 @@ fn slide_into_gold(mut g: Game) {
         }
         guard += 1u64
     }
+}
+
+test "stuck reply costs time" {
+    let g = new_game(25, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_D)
+    tick(mut g, 10200)
+    act(mut g, ACT_C)
+    slam_until(mut g, 5)
+    act(mut g, ACT_A)
+    act(mut g, ACT_A)
+    clear_status(mut g)
+    assert g.phase == PH_HEAT
+    let before = g.time_ms
+    tick(mut g, feed_limit(g) + 20u64)
+    assert g.time_ms >= before + feed_limit(g) + 1200u64
 }
 
 test "wrong ticket sort costs time" {

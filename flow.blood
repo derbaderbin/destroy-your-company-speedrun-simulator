@@ -30,9 +30,7 @@ pub fn tick(mut g: Game, dt_ms: u64) {
         bump(mut g)
     }
     tick_tickets(mut g)
-    if g.phase == PH_HEAT && g.phase_ms >= heat_wait(g) {
-        arrive_callout(mut g)
-    }
+    tick_feed(mut g)
     if g.phase == PH_STATUS && g.skill_ms >= 18000u64 && g.catch_n < 4u64 {
         add_flag(mut g, FLAG_STATUS)
         g.commentary = 22u8
@@ -67,11 +65,13 @@ priv fn arrive_callout(mut g: Game) {
 priv fn finish_or_continue_status(mut g: Game) {
     if g.cat == CAT_HUNDRED {
         go_phase(mut g, PH_HEAT)
+        start_feed(mut g)
         g.commentary = 7u8
     } else if g.trust < 25 {
         finish(mut g, END_STATUS)
     } else {
         go_phase(mut g, PH_HEAT)
+        start_feed(mut g)
         g.commentary = 7u8
     }
 }

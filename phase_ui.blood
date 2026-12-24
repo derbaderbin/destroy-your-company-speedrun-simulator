@@ -74,11 +74,11 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
             button(mut fb, mut f, x, btn_y + 30, bw, bh + 8, "PATCH", ACT_SKILL, COL_LIME, COL_DARK)
         }
         PH_HEAT => {
-            let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "WAITING FOR MERIDIAN", 2, COL_DARK)
-            button(mut fb, mut f, x, btn_y, bw, bh, "A  HOLD AND WAIT", ACT_A, COL_CARD, COL_INK)
-            button(mut fb, mut f, x, btn_y + bh + 4, bw, bh, "B  REFRESH MENTIONS", ACT_B, COL_GOLD, COL_DARK)
-            button(mut fb, mut f, x, btn_y + (bh + 4) * 2, bw, bh, "C  DELETE THE POST", ACT_C, COL_PINK, COL_DARK)
-            button(mut fb, mut f, x, btn_y + (bh + 4) * 3, bw, bh, "D  RISKY LEAK SKIP", ACT_D, COL_CARD, COL_GOLD)
+            let line = feed_text(g.catch_n + g.seed)
+            let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, line, 2, COL_DARK)
+            button(mut fb, mut f, x, btn_y, bw, bh + 8, "BAT THE REPLY", ACT_SKILL, COL_PINK, COL_DARK)
+            button(mut fb, mut f, x, btn_y + bh + 14, bw, bh, "C  DELETE THE POST", ACT_C, COL_CARD, COL_INK)
+            button(mut fb, mut f, x, btn_y + (bh + 14) * 2, bw, bh, "D  RISKY LEAK SKIP", ACT_D, COL_GOLD, COL_DARK)
         }
         PH_CALLOUT => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "SOREN PELL: KINDLY DELETE THIS AND DO NOT CLAIM ACCESS YOU MAY NOT HAVE.", 2, COL_DARK)
