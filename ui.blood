@@ -57,6 +57,7 @@ priv fn paint_title(mut fb: Vec<u8>, mut f: Frame, g: Game) {
         draw_text(mut fb, mut f, pad, pb_y + line * 5 + 2, "MEDALS ARE THE REAL RACE", 2, COL_MUTED)
         let wr_y = pb_y + line * 6 + if short { 4 } else { 8 }
         draw_text(mut fb, mut f, pad, wr_y, "WORLD RECORD", 2, COL_INK)
+        draw_text(mut fb, mut f, gold_col_x(pad), wr_y, "GOLD", 2, COL_GOLD)
         draw_target(mut fb, mut f, pad, wr_y + line, "TUTORIAL", wr_time(CAT_TUTORIAL), medal_gold(CAT_TUTORIAL))
         draw_target(mut fb, mut f, pad, wr_y + line * 2, "ANY%", wr_time(CAT_ANY), medal_gold(CAT_ANY))
         draw_target(mut fb, mut f, pad, wr_y + line * 3, "100%", wr_time(CAT_HUNDRED), medal_gold(CAT_HUNDRED))
@@ -81,6 +82,7 @@ priv fn paint_title(mut fb: Vec<u8>, mut f: Frame, g: Game) {
         draw_text(mut fb, mut f, rx, pb_y + row(2) * 4 + 8, real_life_label(), 2, COL_GOLD)
         draw_text(mut fb, mut f, rx, pb_y + row(2) * 5 + 8, "MEDALS ARE THE REAL RACE", 2, COL_MUTED)
         draw_text(mut fb, mut f, rx, pb_y + row(2) * 7, "WORLD RECORD", 2, COL_INK)
+        draw_text(mut fb, mut f, gold_col_x(rx), pb_y + row(2) * 7, "GOLD", 2, COL_GOLD)
         draw_target(mut fb, mut f, rx, pb_y + row(2) * 8, "TUTORIAL", wr_time(CAT_TUTORIAL), medal_gold(CAT_TUTORIAL))
         draw_target(mut fb, mut f, rx, pb_y + row(2) * 9, "ANY%", wr_time(CAT_ANY), medal_gold(CAT_ANY))
         draw_target(mut fb, mut f, rx, pb_y + row(2) * 10, "100%", wr_time(CAT_HUNDRED), medal_gold(CAT_HUNDRED))
@@ -93,6 +95,8 @@ priv fn draw_pb(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, name: str, ms: u6
     let t = if ms == 0u64 { "--:--.---" } else { format_time(ms) }
     draw_text(mut fb, mut f, x + text_w("TUTORIAL", 2) + 12, y, t, 2, COL_LIME)
 }
+
+priv fn gold_col_x(x: i32) -> i32 { x + text_w("TUTORIAL", 2) + 12 + text_w("00:00.000", 2) + 12 }
 
 priv fn draw_target(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, name: str, wr: u64, gold: u64) {
     draw_text(mut fb, mut f, x, y, name, 2, COL_MUTED)

@@ -12,6 +12,7 @@
   let fbBytes = 0;
   let img = null;
   let last = 0;
+  let carry = 0;
   let audioCtx = null;
   let running = true;
   let dpr = 1;
@@ -176,9 +177,18 @@
 
   function frame(now) {
     if (!running || !exp) return;
-    const dt = last ? Math.min(100, now - last) : 16;
+    let dt;
+    if (last) {
+      dt = Math.min(100, now - last) + carry;
+    } else {
+      dt = 16;
+      carry = 0;
+    }
     last = now;
-    exp.game_tick(handle, dt >>> 0);
+    // game_tick takes whole milliseconds; keep the fraction for the next frame.
+    const whole = Math.floor(dt);
+    carry = dt - whole;
+    exp.game_tick(handle, whole);
     playSfx();
     blit();
     requestAnimationFrame(frame);
