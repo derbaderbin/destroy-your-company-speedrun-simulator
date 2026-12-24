@@ -44,6 +44,10 @@ priv fn catch_need(g: Game) -> u64 {
 }
 
 priv fn arrive_callout(mut g: Game) {
+    if g.cat == CAT_HUNDRED && g.wave == 1u8 {
+        finish(mut g, END_HUNDRED)
+        return
+    }
     add_flag(mut g, FLAG_CALLOUT)
     mark_split(mut g)
     g.heat = add_stat(g.heat, 40)
@@ -80,6 +84,7 @@ priv fn after_pitch(mut g: Game, risky: bool) {
         g.commentary = 23u8
     } else {
         go_phase(mut g, PH_WORDS)
+        g.mash = 0
         shuffle_words(mut g)
         g.commentary = 24u8
     }

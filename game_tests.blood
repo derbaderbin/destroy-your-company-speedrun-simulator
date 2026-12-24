@@ -2,7 +2,7 @@ namespace speedrun
 
 fn tap_words(mut g: Game) {
     let guard = 0u64
-    while g.phase == PH_WORDS && guard < 8u64 {
+    while g.phase == PH_WORDS && guard < 16u64 {
         let need = word_need_g(g, g.word_i)
         act(mut g, ACT_W0 + need.to_u8())
         guard += 1u64
@@ -11,7 +11,8 @@ fn tap_words(mut g: Game) {
 
 fn bat_feed(mut g: Game) {
     let guard = 0u64
-    while g.phase == PH_HEAT && guard < 20u64 {
+    while g.phase == PH_HEAT && guard < 1200u64 {
+        tick(mut g, 20)
         act(mut g, ACT_SKILL)
         guard += 1u64
     }
@@ -19,7 +20,8 @@ fn bat_feed(mut g: Game) {
 
 fn slam_until(mut g: Game, need: u64) {
     let guard = 0u64
-    while g.phase == PH_FLOOD && guard < 40u64 {
+    while g.phase == PH_FLOOD && guard < 800u64 {
+        tick(mut g, 20)
         let want_refund = ticket_refund(g.ticket_i + g.seed)
         if want_refund { act(mut g, ACT_A) } else { act(mut g, ACT_B) }
         guard += 1u64
@@ -33,7 +35,8 @@ fn slam_window(g: Game) -> bool {
 
 fn clear_status(mut g: Game) {
     let guard = 0u64
-    while g.phase == PH_STATUS && guard < 40u64 {
+    while g.phase == PH_STATUS && guard < 1200u64 {
+        tick(mut g, 20)
         act(mut g, ACT_SKILL)
         guard += 1u64
     }

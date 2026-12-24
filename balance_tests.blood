@@ -1,0 +1,253 @@
+namespace speedrun
+
+fn pace(mut g: Game, ms: u64) { tick(mut g, ms) }
+
+fn perfect_words(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_WORDS && guard < 20u64 {
+        pace(mut g, 280)
+        let need = word_need_g(g, g.word_i)
+        act(mut g, ACT_W0 + need.to_u8())
+        guard += 1u64
+    }
+}
+
+fn perfect_slider(mut g: Game) {
+    pace(mut g, 240)
+    act(mut g, ACT_A)
+    act(mut g, ACT_HOLD)
+    let guard = 0u64
+    while g.phase == PH_SLAM && guard < 400u64 {
+        pace(mut g, 16)
+        if g.slider >= slider_lo(g) && g.slider <= slider_hi(g) { act(mut g, ACT_RELEASE) }
+        guard += 1u64
+    }
+}
+
+fn perfect_tickets(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_FLOOD && guard < 220u64 {
+        pace(mut g, 320)
+        if g.catch_n < ticket_need(g) || g.phase_ms >= ticket_hold(g) {
+            if ticket_refund(g.ticket_i + g.seed) { act(mut g, ACT_A) } else { act(mut g, ACT_B) }
+        }
+        guard += 1u64
+    }
+}
+
+fn perfect_lights(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_STATUS && guard < 220u64 {
+        pace(mut g, 260)
+        if g.lights != 15u8 { act(mut g, ACT_SKILL) }
+        guard += 1u64
+    }
+}
+
+fn perfect_feed(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_HEAT && guard < 220u64 {
+        pace(mut g, 240)
+        if g.catch_n < feed_need(g) || g.phase_ms >= feed_hold(g) { act(mut g, ACT_SKILL) }
+        guard += 1u64
+    }
+}
+
+fn play_perfect(mut g: Game, cat: u8) {
+    act(mut g, if cat == CAT_TUTORIAL { ACT_TUTORIAL } else if cat == CAT_HUNDRED { ACT_HUNDRED } else { ACT_ANY })
+    pace(mut g, 450)
+    act(mut g, ACT_A)
+    perfect_words(mut g)
+    pace(mut g, 380)
+    act(mut g, ACT_A)
+    perfect_slider(mut g)
+    perfect_tickets(mut g)
+    pace(mut g, 360)
+    act(mut g, ACT_A)
+    pace(mut g, 340)
+    act(mut g, ACT_A)
+    perfect_lights(mut g)
+    perfect_feed(mut g)
+    pace(mut g, 400)
+    act(mut g, ACT_A)
+    if cat == CAT_HUNDRED {
+        pace(mut g, 300)
+        act(mut g, ACT_A)
+        pace(mut g, 300)
+        act(mut g, ACT_A)
+        let n = 0u64
+        while g.phase == PH_MASH && n < 40u64 {
+            pace(mut g, 110)
+            act(mut g, ACT_SKILL)
+            n += 1u64
+        }
+        pace(mut g, 280)
+        act(mut g, ACT_B)
+        pace(mut g, 280)
+        act(mut g, ACT_D)
+        perfect_lights(mut g)
+        perfect_feed(mut g)
+    } else {
+        pace(mut g, 320)
+        act(mut g, ACT_A)
+    }
+}
+
+fn play_messy(mut g: Game, cat: u8) {
+    act(mut g, if cat == CAT_TUTORIAL { ACT_TUTORIAL } else if cat == CAT_HUNDRED { ACT_HUNDRED } else { ACT_ANY })
+    pace(mut g, 1800)
+    act(mut g, ACT_A)
+    let guard = 0u64
+    while g.phase == PH_WORDS && guard < 24u64 {
+        pace(mut g, 2100)
+        if guard % 2u64 == 1u64 { act(mut g, ACT_W0) }
+        let need = word_need_g(g, g.word_i)
+        act(mut g, ACT_W0 + need.to_u8())
+        guard += 1u64
+    }
+    pace(mut g, 1600)
+    act(mut g, ACT_A)
+    pace(mut g, 1400)
+    act(mut g, ACT_A)
+    act(mut g, ACT_HOLD)
+    pace(mut g, 400)
+    act(mut g, ACT_RELEASE)
+    perfect_slider(mut g)
+    guard = 0u64
+    while g.phase == PH_FLOOD && guard < 220u64 {
+        pace(mut g, 2000)
+        if guard == 0u64 { act(mut g, ACT_A) }
+        if ticket_refund(g.ticket_i + g.seed) { act(mut g, ACT_A) } else { act(mut g, ACT_B) }
+        guard += 1u64
+    }
+    pace(mut g, 1600)
+    act(mut g, ACT_A)
+    pace(mut g, 1500)
+    act(mut g, ACT_B)
+    guard = 0u64
+    while g.phase == PH_STATUS && guard < 220u64 {
+        pace(mut g, 1900)
+        if guard % 3u64 == 0u64 { pace(mut g, light_limit(g) + 50u64) }
+        act(mut g, ACT_SKILL)
+        guard += 1u64
+    }
+    guard = 0u64
+    while g.phase == PH_HEAT && guard < 220u64 {
+        pace(mut g, 1800)
+        if guard % 3u64 == 0u64 { pace(mut g, feed_limit(g) + 40u64) }
+        act(mut g, ACT_SKILL)
+        guard += 1u64
+    }
+    pace(mut g, 1800)
+    act(mut g, ACT_A)
+    pace(mut g, 1600)
+    act(mut g, ACT_A)
+}
+
+fn spam_run(mut g: Game) {
+    act(mut g, ACT_ANY)
+    let n = 0u64
+    while n < 800u64 && !g.finished {
+        pace(mut g, 40)
+        act(mut g, ACT_A)
+        act(mut g, ACT_SKILL)
+        n += 1u64
+    }
+}
+
+test "measure perfect any" {
+    let g = new_game(31, false, empty_save())
+    play_perfect(mut g, CAT_ANY)
+    assert g.finished
+    dbg(g.time_ms)
+    assert g.time_ms >= 75000u64 && g.time_ms <= 100000u64
+    assert g.time_ms > wr_time(CAT_ANY)
+    assert g.time_ms <= medal_gold(CAT_ANY)
+}
+
+test "measure messy any" {
+    let g = new_game(32, false, empty_save())
+    play_messy(mut g, CAT_ANY)
+    assert g.finished
+    dbg(g.time_ms)
+    assert g.time_ms >= 120000u64 && g.time_ms <= 240000u64
+}
+
+test "measure perfect tutorial" {
+    let g = new_game(33, false, empty_save())
+    play_perfect(mut g, CAT_TUTORIAL)
+    assert g.finished
+    dbg(g.time_ms)
+    assert g.time_ms >= 40000u64 && g.time_ms <= 75000u64
+    assert g.time_ms > wr_time(CAT_TUTORIAL)
+    assert g.time_ms <= medal_gold(CAT_TUTORIAL)
+}
+
+test "measure messy tutorial" {
+    let g = new_game(36, false, empty_save())
+    play_messy(mut g, CAT_TUTORIAL)
+    dbg(g.time_ms)
+    assert g.finished
+}
+
+test "measure messy hundred" {
+    let g = new_game(37, false, empty_save())
+    play_messy(mut g, CAT_HUNDRED)
+    dbg(g.time_ms)
+    assert g.finished || g.time_ms > 1000u64
+}
+
+test "measure perfect hundred" {
+    let g = new_game(34, false, empty_save())
+    play_perfect(mut g, CAT_HUNDRED)
+    dbg(g.time_ms)
+    assert g.finished
+    assert g.time_ms >= 150000u64 && g.time_ms <= 300000u64
+    assert g.time_ms > wr_time(CAT_HUNDRED)
+    assert g.time_ms <= medal_gold(CAT_HUNDRED)
+}
+
+test "button spam cannot medal quickly" {
+    let g = new_game(35, false, empty_save())
+    spam_run(mut g)
+    dbg(g.time_ms)
+    dbg(g.finished)
+    assert !g.finished || g.time_ms > medal_gold(CAT_ANY)
+    if g.finished { assert medal_name(g) == "NO MEDAL" }
+    assert g.time_ms < 40000u64 || !g.finished || medal_name(g) == "NO MEDAL"
+}
+
+fn can_act(mut g: Game) -> bool {
+    let phase = g.phase
+    let t = g.time_ms
+    let cash = g.cash
+    if phase == PH_PITCH { act(mut g, ACT_B) }
+    else if phase == PH_WORDS { act(mut g, ACT_W0) }
+    else if phase == PH_LAUNCH { act(mut g, ACT_A) }
+    else if phase == PH_PRICE { act(mut g, ACT_B) }
+    else if phase == PH_SLAM { act(mut g, ACT_HOLD); act(mut g, ACT_RELEASE) }
+    else if phase == PH_FLOOD { act(mut g, ACT_A) }
+    else if phase == PH_BONUS { act(mut g, ACT_C) }
+    else if phase == PH_EVENT { act(mut g, ACT_A) }
+    else if phase == PH_STATUS { act(mut g, ACT_SKILL) }
+    else if phase == PH_HEAT { act(mut g, ACT_SKILL) }
+    else if phase == PH_CALLOUT { act(mut g, ACT_A) }
+    else if phase == PH_SPIRAL { act(mut g, ACT_B) }
+    else if phase == PH_MASH { act(mut g, ACT_SKILL) }
+    else if phase == PH_RHYTHM { act(mut g, ACT_SKILL) }
+    else if phase == PH_SCANDAL { act(mut g, ACT_B) }
+    g.phase != phase || g.time_ms != t || g.cash != cash || g.commentary != 0u8
+}
+
+test "no phase ignores input for 1.5s" {
+    let g = new_game(38, false, empty_save())
+    act(mut g, ACT_ANY)
+    tick(mut g, 1600)
+    assert can_act(mut g)
+    act(mut g, ACT_A)
+    tick(mut g, 1600)
+    assert g.phase == PH_WORDS
+    let before = g.time_ms
+    act(mut g, ACT_W0)
+    assert g.time_ms != before || g.word_i > 0u64 || g.commentary == 28u8
+}

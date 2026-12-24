@@ -54,6 +54,7 @@ pub struct Game {
     feed_live: u64
     lights: u8
     beat_i: u64
+    wave: u8
 }
 
 pub fn empty_save() -> Save {
@@ -112,6 +113,7 @@ pub fn new_game(seed: u64, reduced: bool, move save: Save) -> Game {
         feed_live: 0
         lights: 0u8
         beat_i: 0
+        wave: 0u8
     }
 }
 

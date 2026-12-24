@@ -47,7 +47,7 @@ pub fn slider_hi(g: Game) -> i32 {
 
 pub fn tick_slider(mut g: Game, dt_ms: u64) {
     if g.phase != PH_SLAM || !g.hold { return }
-    let speed = if g.cat == CAT_TUTORIAL { 18 } else { 28 + g.heat / 8 }
+    let speed = if g.cat == CAT_TUTORIAL { 9 } else { 12 + g.heat / 10 }
     g.slider += (speed * dt_ms.to_i32()) / 100
     if g.slider > 100 { g.slider = 100 }
 }
@@ -74,7 +74,11 @@ pub fn slider_release(mut g: Game) {
 }
 
 pub fn ticket_need(g: Game) -> u64 {
-    if g.cat == CAT_TUTORIAL { 4u64 } else if g.cat == CAT_HUNDRED { 7u64 } else { 6u64 }
+    if g.cat == CAT_TUTORIAL { 10u64 } else if g.cat == CAT_HUNDRED { 16u64 } else { 14u64 }
+}
+
+pub fn ticket_hold(g: Game) -> u64 {
+    if g.cat == CAT_TUTORIAL { 9000u64 } else if g.cat == CAT_HUNDRED { 16000u64 } else { 13000u64 }
 }
 
 pub fn ticket_limit(g: Game) -> u64 {
@@ -110,11 +114,15 @@ pub fn ticket_skill(mut g: Game, action: u8) {
     }
     g.ticket_i += 1u64
     g.skill_ms = 0
-    if g.catch_n >= ticket_need(g) { after_flood(mut g) }
+    if g.catch_n >= ticket_need(g) && g.phase_ms >= ticket_hold(g) { after_flood(mut g) }
 }
 
 pub fn feed_need(g: Game) -> u64 {
-    if g.cat == CAT_TUTORIAL { 4u64 } else if g.cat == CAT_HUNDRED { 8u64 } else { 6u64 }
+    if g.cat == CAT_TUTORIAL { 8u64 } else if g.cat == CAT_HUNDRED { 16u64 } else { 12u64 }
+}
+
+pub fn feed_hold(g: Game) -> u64 {
+    if g.cat == CAT_TUTORIAL { 12000u64 } else if g.cat == CAT_HUNDRED { 24000u64 } else { 21000u64 }
 }
 
 pub fn feed_limit(g: Game) -> u64 {
@@ -151,7 +159,7 @@ pub fn feed_skill(mut g: Game, action: u8) {
     g.catch_n += 1u64
     g.skill_ms = 0
     chirp(mut g, SFX_TICK)
-    if g.catch_n >= feed_need(g) {
+    if g.catch_n >= feed_need(g) && g.phase_ms >= feed_hold(g) {
         g.feed_live = 0
         arrive_callout(mut g)
     } else {
@@ -160,7 +168,11 @@ pub fn feed_skill(mut g: Game, action: u8) {
 }
 
 pub fn status_need(g: Game) -> u64 {
-    if g.cat == CAT_TUTORIAL { 4u64 } else if g.cat == CAT_HUNDRED { 8u64 } else { 6u64 }
+    if g.cat == CAT_TUTORIAL { 8u64 } else if g.cat == CAT_HUNDRED { 14u64 } else { 12u64 }
+}
+
+pub fn status_hold(g: Game) -> u64 {
+    if g.cat == CAT_TUTORIAL { 12000u64 } else if g.cat == CAT_HUNDRED { 24000u64 } else { 21000u64 }
 }
 
 pub fn light_limit(g: Game) -> u64 {
@@ -217,54 +229,11 @@ pub fn light_skill(mut g: Game, action: u8) {
     g.catch_n += 1u64
     g.skill_ms = 0
     chirp(mut g, SFX_TICK)
-    if g.catch_n >= status_need(g) {
+    if g.catch_n >= status_need(g) && g.phase_ms >= status_hold(g) {
         add_flag(mut g, FLAG_STATUS)
         finish_or_continue_status(mut g)
     } else if g.lights == 15u8 {
         fail_one_light(mut g)
-    }
-}
-
-pub fn rhythm_need(g: Game) -> u64 {
-    if g.cat == CAT_TUTORIAL { 4u64 } else { 7u64 }
-}
-
-pub fn beat_period(g: Game) -> u64 {
-    if g.heat > 50 { 380u64 } else if g.cat == CAT_TUTORIAL { 620u64 } else { 480u64 }
-}
-
-pub fn on_beat(g: Game) -> bool {
-    let p = beat_period(g)
-    let t = g.skill_ms % p
-    t < 140u64 || t > p - 90u64
-}
-
-pub fn start_rhythm(mut g: Game) {
-    add_flag(mut g, FLAG_STREAM)
-    go_phase(mut g, PH_RHYTHM)
-    g.catch_n = 0
-    g.commentary = 39u8
-}
-
-pub fn tick_rhythm(mut g: Game) {
-    if g.phase != PH_RHYTHM { return }
-    let p = beat_period(g)
-    if g.skill_ms >= p && (g.skill_ms % p) < 20u64 && g.catch_n < rhythm_need(g) {
-        // a beat passed; missing is handled on the next late tap
-    }
-}
-
-pub fn rhythm_skill(mut g: Game, action: u8) {
-    if action != ACT_SKILL && action != ACT_A { return }
-    if on_beat(g) {
-        g.catch_n += 1u64
-        chirp(mut g, SFX_TICK)
-        if g.catch_n >= rhythm_need(g) { maybe_hundred(mut g, END_STREAM) }
-    } else {
-        chirp(mut g, SFX_BAD)
-        g.time_ms += 700u64
-        g.commentary = 39u8
-        bump(mut g)
     }
 }
 
@@ -275,7 +244,16 @@ pub fn words_skill(mut g: Game, action: u8) {
         g.word_i += 1u64
         g.skill_ms = 0
         chirp(mut g, SFX_TICK)
-        if g.word_i >= 5u64 { after_words(mut g) }
+        if g.word_i >= 5u64 {
+            let rounds = if g.cat == CAT_TUTORIAL { 2u64 } else { 3u64 }
+            if g.mash + 1u64 < rounds {
+                g.mash += 1u64
+                g.word_i = 0
+                shuffle_words(mut g)
+            } else {
+                after_words(mut g)
+            }
+        }
     } else {
         chirp(mut g, SFX_BAD)
         g.time_ms += 900u64

@@ -209,8 +209,16 @@ priv fn scandal_act(mut g: Game, action: u8) {
             }
         }
         ACT_D => {
-            if hundred_ready(g) { finish(mut g, END_HUNDRED) }
-            else { g.commentary = 10u8 }
+            if hundred_ready(g) {
+                if g.wave == 0u8 {
+                    g.wave = 1u8
+                    go_phase(mut g, PH_STATUS)
+                    start_status(mut g)
+                    g.commentary = 27u8
+                } else {
+                    finish(mut g, END_HUNDRED)
+                }
+            } else { g.commentary = 10u8 }
         }
         _ => ()
     }

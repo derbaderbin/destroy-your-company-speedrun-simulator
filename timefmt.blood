@@ -56,25 +56,25 @@ pub fn format_delta(now: u64, gold: u64) -> str {
 
 pub fn medal_gold(cat: u8) -> u64 {
     match cat {
-        1u8 => 210000u64
-        2u8 => 75000u64
-        _ => 120000u64
+        1u8 => 165000u64
+        2u8 => 48000u64
+        _ => 82000u64
     }
 }
 
 pub fn medal_silver(cat: u8) -> u64 {
     match cat {
-        1u8 => 280000u64
-        2u8 => 100000u64
-        _ => 165000u64
+        1u8 => 210000u64
+        2u8 => 70000u64
+        _ => 110000u64
     }
 }
 
 pub fn medal_bronze(cat: u8) -> u64 {
     match cat {
-        1u8 => 360000u64
-        2u8 => 140000u64
-        _ => 230000u64
+        1u8 => 270000u64
+        2u8 => 100000u64
+        _ => 150000u64
     }
 }
 
@@ -88,8 +88,8 @@ pub fn medal_name(g: Game) -> str {
 
 pub fn wr_time(cat: u8) -> u64 {
     match cat {
-        1u8 => 188000u64
-        2u8 => 62000u64
-        _ => 98000u64
+        1u8 => 150000u64
+        2u8 => 42000u64
+        _ => 76000u64
     }
 }
