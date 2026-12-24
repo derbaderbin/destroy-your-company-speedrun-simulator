@@ -1,0 +1,260 @@
+/// Route choices: pitch, price, bonus, events, endings.
+namespace speedrun
+
+priv fn pitch_act(mut g: Game, action: u8) {
+    match action {
+        ACT_A => after_pitch(mut g, false)
+        ACT_B => {
+            g.time_ms += 5000u64
+            g.trust = add_stat(g.trust, 8)
+            g.hype = add_stat(g.hype, 0 - 6)
+            g.commentary = 12u8
+            chirp(mut g, SFX_BAD)
+        }
+        ACT_C => {
+            add_flag(mut g, FLAG_DEMO)
+            go_phase(mut g, PH_MASH)
+            g.commentary = 5u8
+        }
+        ACT_D => after_pitch(mut g, true)
+        _ => ()
+    }
+}
+
+priv fn words_act(mut g: Game, action: u8) {
+    if action < ACT_W0 || action > ACT_W5 { return }
+    let pick = (action - ACT_W0).to_u64()
+    if pick == word_need(g.word_i) {
+        g.word_i += 1u64
+        chirp(mut g, SFX_TICK)
+        if g.word_i >= 5u64 { after_words(mut g) }
+    } else {
+        chirp(mut g, SFX_BAD)
+        g.time_ms += 800u64
+        g.commentary = 28u8
+        bump(mut g)
+    }
+}
+
+priv fn mash_act(mut g: Game, action: u8) {
+    if action != ACT_SKILL && action != ACT_A { return }
+    g.mash += 1u64
+    chirp(mut g, SFX_TICK)
+    if g.mash >= mash_need(g) {
+        add_flag(mut g, FLAG_FAKE)
+        add_flag(mut g, FLAG_DEMO)
+        g.hype = add_stat(g.hype, 28)
+        if g.binder_demo {
+            g.binder_demo = false
+            go_phase(mut g, PH_SCANDAL)
+            g.commentary = 13u8
+        } else {
+            mark_split(mut g)
+            go_phase(mut g, PH_PRICE)
+            g.commentary = 13u8
+        }
+    }
+}
+
+priv fn price_act(mut g: Game, action: u8) {
+    match action {
+        ACT_A => { go_phase(mut g, PH_SLAM); g.commentary = 14u8 }
+        ACT_B => after_price(mut g, false)
+        ACT_C => {
+            let roll = next_rng(mut g) % 5u64
+            if roll == 0u64 {
+                g.time_ms += 4500u64
+                g.commentary = 29u8
+                chirp(mut g, SFX_BAD)
+                bump(mut g)
+            }
+            after_price(mut g, true)
+        }
+        _ => ()
+    }
+}
+
+priv fn slam_hit(g: Game) -> bool { g.needle >= 78u64 && g.needle <= 122u64 }
+
+priv fn slam_act(mut g: Game, action: u8) {
+    if action != ACT_SKILL && action != ACT_A { return }
+    if slam_hit(g) && g.armed {
+        g.armed = false
+        after_price(mut g, true)
+        g.commentary = 16u8
+    } else if !slam_hit(g) {
+        chirp(mut g, SFX_BAD)
+        g.commentary = 17u8
+        g.time_ms += 700u64
+        bump(mut g)
+    }
+}
+
+priv fn flood_act(mut g: Game, action: u8) {
+    if action == ACT_B {
+        g.time_ms += 2500u64
+        g.users = add_stat(g.users, 0 - 10)
+        g.trust = add_stat(g.trust, 0 - 8)
+        after_flood(mut g)
+        g.commentary = 30u8
+        return
+    }
+    if action != ACT_SKILL && action != ACT_A { return }
+    if slam_hit(g) && g.armed {
+        g.armed = false
+        g.catch_n += 1u64
+        chirp(mut g, SFX_TICK)
+        if g.catch_n >= catch_need(g) && g.phase_ms >= 12000u64 { after_flood(mut g) }
+    } else if !slam_hit(g) {
+        chirp(mut g, SFX_BAD)
+        g.time_ms += 500u64
+        bump(mut g)
+    }
+}
+
+priv fn bonus_act(mut g: Game, action: u8) {
+    match action {
+        ACT_A => after_bonus(mut g, true)
+        ACT_B => after_bonus(mut g, true)
+        ACT_C => after_bonus(mut g, false)
+        _ => ()
+    }
+}
+
+priv fn event_act(mut g: Game, action: u8) {
+    match action {
+        ACT_A => {
+            g.hype = add_stat(g.hype, 8)
+            after_event(mut g)
+        }
+        ACT_B => {
+            g.time_ms += 3000u64
+            g.trust = add_stat(g.trust, 6)
+            after_event(mut g)
+        }
+        ACT_C => {
+            let roll = next_rng(mut g) % 4u64
+            if roll == 0u64 {
+                g.time_ms += 6000u64
+                g.heat = add_stat(g.heat, 18)
+                g.commentary = 31u8
+                chirp(mut g, SFX_BAD)
+                bump(mut g)
+            } else {
+                g.commentary = 32u8
+            }
+            after_event(mut g)
+        }
+        _ => ()
+    }
+}
+
+priv fn heat_act(mut g: Game, action: u8) {
+    match action {
+        ACT_A => g.commentary = 19u8
+        ACT_B => {
+            chirp(mut g, SFX_CLICK)
+            g.commentary = 19u8
+            if g.phase_ms >= heat_wait(g) { arrive_callout(mut g) }
+        }
+        ACT_C => {
+            add_flag(mut g, FLAG_DELETE)
+            mark_split(mut g)
+            finish(mut g, END_DELETE)
+        }
+        ACT_D => {
+            add_flag(mut g, FLAG_SKIP)
+            let roll = next_rng(mut g) % 5u64
+            if roll <= 1u64 {
+                g.time_ms += 12000u64
+                g.heat = add_stat(g.heat, 20)
+                g.commentary = 31u8
+                chirp(mut g, SFX_BAD)
+                bump(mut g)
+            } else {
+                g.phase_ms = heat_wait(g)
+                g.commentary = 32u8
+                arrive_callout(mut g)
+            }
+        }
+        _ => ()
+    }
+}
+
+priv fn callout_act(mut g: Game, action: u8) {
+    if action == ACT_A || action == ACT_SKILL {
+        go_phase(mut g, PH_SPIRAL)
+        g.commentary = 33u8
+    }
+}
+
+priv fn spiral_act(mut g: Game, action: u8) {
+    match action {
+        ACT_A => maybe_hundred(mut g, END_CALLOUT)
+        ACT_B => { add_flag(mut g, FLAG_RATIO); maybe_hundred(mut g, END_RATIO) }
+        ACT_C => { add_flag(mut g, FLAG_STREAM); maybe_hundred(mut g, END_STREAM) }
+        ACT_D => {
+            if has_flag(g, FLAG_BONUS) {
+                add_flag(mut g, FLAG_CHARGE)
+                maybe_hundred(mut g, END_CHARGEBACK)
+            } else {
+                g.time_ms += 1800u64
+                chirp(mut g, SFX_BAD)
+                g.commentary = 20u8
+            }
+        }
+        ACT_SKILL => {
+            if has_flag(g, FLAG_DEMO) { maybe_hundred(mut g, END_DEMO) }
+        }
+        _ => ()
+    }
+}
+
+priv fn scandal_act(mut g: Game, action: u8) {
+    match action {
+        ACT_A => {
+            if !has_flag(g, FLAG_DEMO) {
+                g.binder_demo = true
+                go_phase(mut g, PH_MASH)
+                g.commentary = 5u8
+            } else { g.commentary = 10u8 }
+        }
+        ACT_B => {
+            if has_flag(g, FLAG_BONUS) {
+                add_flag(mut g, FLAG_CHARGE)
+                g.commentary = 34u8
+            } else {
+                g.commentary = 20u8
+            }
+        }
+        ACT_C => {
+            if !has_flag(g, FLAG_STATUS) {
+                go_phase(mut g, PH_STATUS)
+            }
+        }
+        ACT_D => {
+            if hundred_ready(g) { finish(mut g, END_HUNDRED) }
+            else { g.commentary = 10u8 }
+        }
+        _ => ()
+    }
+}
+
+priv fn status_act(mut g: Game, action: u8) {
+    if action != ACT_SKILL && action != ACT_A { return }
+    if slam_hit(g) && g.armed {
+        g.armed = false
+        g.catch_n += 1u64
+        chirp(mut g, SFX_TICK)
+        if g.catch_n >= 4u64 && g.phase_ms >= 10000u64 {
+            add_flag(mut g, FLAG_STATUS)
+            finish_or_continue_status(mut g)
+        }
+    } else if !slam_hit(g) {
+        chirp(mut g, SFX_BAD)
+        g.trust = add_stat(g.trust, 0 - 5)
+        g.time_ms += 600u64
+        bump(mut g)
+    }
+}
+

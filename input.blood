@@ -1,0 +1,69 @@
+/// Screen actions and run input routing.
+namespace speedrun
+
+pub fn act(mut g: Game, action: u8) {
+    g.last_sfx = SFX_NONE
+    match g.screen {
+        SCR_TITLE => title_act(mut g, action)
+        SCR_ABOUT => {
+            if action == ACT_BACK || action == ACT_A { g.screen = SCR_TITLE; chirp(mut g, SFX_CLICK) }
+            if action == ACT_MUTE { toggle_mute(mut g) }
+        }
+        SCR_RESULTS => results_act(mut g, action)
+        SCR_RUN => run_act(mut g, action)
+        _ => ()
+    }
+}
+
+priv fn toggle_mute(mut g: Game) {
+    g.mute = !g.mute
+    g.save.mute = g.mute
+    if !g.mute { g.last_sfx = SFX_CLICK }
+}
+
+priv fn title_act(mut g: Game, action: u8) {
+    match action {
+        ACT_ANY => start_run(mut g, CAT_ANY)
+        ACT_HUNDRED => start_run(mut g, CAT_HUNDRED)
+        ACT_TUTORIAL => start_run(mut g, CAT_TUTORIAL)
+        ACT_ABOUT => { g.screen = SCR_ABOUT; chirp(mut g, SFX_CLICK) }
+        ACT_MUTE => toggle_mute(mut g)
+        _ => ()
+    }
+}
+
+priv fn results_act(mut g: Game, action: u8) {
+    match action {
+        ACT_AGAIN => start_run(mut g, g.cat)
+        ACT_BACK => { g.screen = SCR_TITLE; chirp(mut g, SFX_CLICK) }
+        ACT_RESET => start_run(mut g, g.cat)
+        ACT_MUTE => toggle_mute(mut g)
+        ACT_COPY => { g.copied = true; chirp(mut g, SFX_CLICK) }
+        ACT_ABOUT => { g.screen = SCR_ABOUT; chirp(mut g, SFX_CLICK) }
+        _ => ()
+    }
+}
+
+priv fn run_act(mut g: Game, action: u8) {
+    if action == ACT_RESET { reset_run(mut g); return }
+    if action == ACT_MUTE { toggle_mute(mut g); return }
+    if action == ACT_BACK { g.screen = SCR_TITLE; chirp(mut g, SFX_CLICK); return }
+    g.actions += 1u64
+    match g.phase {
+        PH_PITCH => pitch_act(mut g, action)
+        PH_WORDS => words_act(mut g, action)
+        PH_LAUNCH => ()
+        PH_PRICE => price_act(mut g, action)
+        PH_SLAM => slam_act(mut g, action)
+        PH_FLOOD => flood_act(mut g, action)
+        PH_BONUS => bonus_act(mut g, action)
+        PH_EVENT => event_act(mut g, action)
+        PH_HEAT => heat_act(mut g, action)
+        PH_CALLOUT => callout_act(mut g, action)
+        PH_SPIRAL => spiral_act(mut g, action)
+        PH_SCANDAL => scandal_act(mut g, action)
+        PH_STATUS => status_act(mut g, action)
+        PH_MASH => mash_act(mut g, action)
+        _ => ()
+    }
+}
