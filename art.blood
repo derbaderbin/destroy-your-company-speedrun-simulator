@@ -38,6 +38,10 @@ priv fn art_s(h: i32, w: i32) -> i32 {
     while fit > 2 && 8 * fit + 18 * fit + 14 * fit + neon + 16 * fit + 12 > w {
         fit -= 1
     }
+    let head = text_h(2) + 6
+    while fit > 2 && head + 22 * fit + 24 * fit + 6 * fit > h {
+        fit -= 1
+    }
     fit
 }
 
@@ -65,8 +69,10 @@ pub fn paint_office_art(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h
     let neon_gap = rack_x - (poster_x + 16 * s) - neon_w
     let neon_x = if neon_gap > 8 { poster_x + 16 * s + neon_gap / 3 } else if poster_x + 16 * s + neon_w + 4 < rack_x { poster_x + 16 * s } else { rack_x - neon_w - 4 }
     paint_neon(mut fb, mut f, neon_x, y + head + 4 * s, s, st, g)
-    if w > 420 && neon_x + neon_w + 18 * s < rack_x {
-        paint_board(mut fb, f, neon_x + neon_w + 6 * s, y + head + 6 * s, 16 * s, 12 * s, st)
+    let board_x = neon_x + neon_w + 4 * s
+    if w > 420 && board_x + 12 * s < rack_x {
+        let board_w = if rack_x - board_x - 4 * s > 18 * s { 18 * s } else { rack_x - board_x - 4 * s }
+        paint_board(mut fb, f, board_x, y + head + 6 * s, board_w, 12 * s, st)
     }
     paint_rack(mut fb, f, rack_x, y + head + 12 * s, floor - (y + head + 12 * s), s, st, g)
     paint_plant(mut fb, f, x + 3 * s, floor, s, st)

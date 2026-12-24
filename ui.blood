@@ -36,7 +36,7 @@ priv fn paint_title(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     draw_text(mut fb, mut f, pad, y, "HELIKEY  PARODY RUN", 2, COL_MUTED)
     let office_y = y + row(2)
     if portrait(f) {
-        let office_h = if h >= 760 { 228 } else { 160 }
+        let office_h = if h >= 760 { 200 } else { 160 }
         paint_office(mut fb, mut f, pad, office_y, w - pad * 2, office_h, g)
         let btn_y = office_y + office_h + gap() + 4
         let bw = w - pad * 2
@@ -53,6 +53,12 @@ priv fn paint_title(mut fb: Vec<u8>, mut f: Frame, g: Game) {
         draw_pb(mut fb, mut f, pad, pb_y + row(2) * 3, "100%", pb_of(g.save, CAT_HUNDRED))
         draw_text(mut fb, mut f, pad, pb_y + row(2) * 4 + 4, real_life_label(), 2, COL_GOLD)
         draw_text(mut fb, mut f, pad, pb_y + row(2) * 5 + 4, "MEDALS ARE THE REAL RACE", 2, COL_MUTED)
+        if h >= 760 {
+            draw_text(mut fb, mut f, pad, pb_y + row(2) * 6 + 8, "WORLD RECORD", 2, COL_INK)
+            draw_target(mut fb, mut f, pad, pb_y + row(2) * 7 + 8, "TUTORIAL", wr_time(CAT_TUTORIAL), medal_gold(CAT_TUTORIAL))
+            draw_target(mut fb, mut f, pad, pb_y + row(2) * 8 + 8, "ANY%", wr_time(CAT_ANY), medal_gold(CAT_ANY))
+            draw_target(mut fb, mut f, pad, pb_y + row(2) * 9 + 8, "100%", wr_time(CAT_HUNDRED), medal_gold(CAT_HUNDRED))
+        }
     } else {
         let left_w = w / 2 - pad - 8
         let office_h = h - office_y - 16
