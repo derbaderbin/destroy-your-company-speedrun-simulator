@@ -133,12 +133,28 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
             epx(mut fb, f, x + 12 + 20 * s, card_top + card_h, card_w - 4 * s, card_h - 2 * s, COL_CREAM)
             founder(mut fb, f, founder_x, floor, s, 1u8, COL_GOLD)
             if wide {
-                epx(mut fb, f, x + w / 2 - 8 * s, y + h / 2, 16 * s, 4 * s, COL_CARD)
-                epx(mut fb, f, x + w / 2 - 4 * s, y + h / 2 + 10, 20 * s, 4 * s, COL_PINK)
+                let mid = x + 12 + card_w + 18 * s
+                let slip_w = 22 * s
+                epx(mut fb, f, mid, card_top + 2 * s, slip_w, 10 * s, COL_CARD)
+                epx(mut fb, f, mid + 6, card_top + 4 * s, slip_w - 16, 2 * s, COL_PINK)
+                epx(mut fb, f, mid + 6, card_top + 7 * s, slip_w / 2, 2 * s, COL_MUTED)
+                epx(mut fb, f, mid + 8 * s, card_top + 12 * s, slip_w, 10 * s, COL_CREAM)
+                epx(mut fb, f, mid + 8 * s + 6, card_top + 14 * s, slip_w - 16, 2 * s, COL_DARK)
+                epx(mut fb, f, mid + 8 * s + 6, card_top + 17 * s, slip_w / 2, 2 * s, COL_PINK)
+                let printer_x = founder_x - 18 * s
+                if printer_x > mid + slip_w + 8 {
+                    epx(mut fb, f, printer_x, floor - 16 * s, 14 * s, 12 * s, COL_CARD)
+                    epx(mut fb, f, printer_x + 2 * s, floor - 14 * s, 10 * s, 3 * s, COL_DARK)
+                    epx(mut fb, f, printer_x + 3 * s, floor - 20 * s, 8 * s, 5 * s, COL_CREAM)
+                    epx(mut fb, f, printer_x + 4 * s, floor - 19 * s, 6 * s, s, COL_PINK)
+                }
             }
         }
         END_DEMO => {
-            let mon_w = if wide { w / 3 } else if w / 3 > 28 * s { w / 3 } else { 28 * s }
+            let label_w = text_w("UNPLUGGED", 3)
+            let mon_cap = w - 40 - label_w
+            let mon_want_w = if wide { w / 3 } else if w / 3 > 28 * s { w / 3 } else { 28 * s }
+            let mon_w = if mon_want_w < mon_cap { mon_want_w } else if mon_cap > 16 * s { mon_cap } else { 16 * s }
             let mon_room = floor - 24 * s - (y + 16)
             let mon_want = if 20 * s < h / 2 { 20 * s } else { h / 2 }
             let mon_h = if mon_want < mon_room { mon_want } else { mon_room }
@@ -152,7 +168,7 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
             let cable_h = if 22 * s < floor - (y + 14) { 22 * s } else { floor - (y + 14) }
             epx(mut fb, f, cable_x, floor - cable_h, 6 * s, cable_h, COL_PINK)
             founder(mut fb, f, x + 16, floor, s, 2u8, rgb(40u8, 70u8, 90u8))
-            draw_text(mut fb, mut f, x + w - 16 - text_w("UNPLUGGED", 3), y + 14, "UNPLUGGED", 3, COL_INK)
+            draw_text(mut fb, mut f, x + w - 16 - label_w, y + 14, "UNPLUGGED", 3, COL_INK)
         }
         END_STREAM => {
             epx(mut fb, f, x + 10, y + 10, w - 20, h - 24, COL_DARK)
@@ -205,7 +221,7 @@ pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32,
         }
         END_STATUS => {
             for i in 0..4 {
-                let c = if i == 3 { COL_CARD } else { COL_PINK }
+                let c = if i == 3 { rgb(72u8, 28u8, 36u8) } else { COL_PINK }
                 epx(mut fb, f, x + 12 + i.to_i32() * ((w - 32) / 4), y + 14, (w - 44) / 4, 10 * s, c)
             }
             let panel_y = y + 20 + 10 * s
