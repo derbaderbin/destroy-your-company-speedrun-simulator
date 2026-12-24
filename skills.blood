@@ -74,17 +74,20 @@ pub fn slider_release(mut g: Game) {
 }
 
 pub fn ticket_need(g: Game) -> u64 {
-    if g.cat == CAT_TUTORIAL { 10u64 } else if g.cat == CAT_HUNDRED { 16u64 } else { 14u64 }
+    if g.cat == CAT_TUTORIAL { 14u64 } else if g.cat == CAT_HUNDRED { 20u64 } else { 18u64 }
 }
 
-pub fn ticket_hold(g: Game) -> u64 {
-    if g.cat == CAT_TUTORIAL { 9000u64 } else if g.cat == CAT_HUNDRED { 16000u64 } else { 13000u64 }
+pub fn ticket_gap(g: Game) -> u64 {
+    if g.cat == CAT_TUTORIAL { 1100u64 } else { 1400u64 }
 }
+
+pub fn ticket_hold(g: Game) -> u64 { (ticket_need(g) - 1u64) * ticket_gap(g) }
 
 pub fn ticket_limit(g: Game) -> u64 {
     let base = if g.cat == CAT_TUTORIAL { 3800u64 } else { 2400u64 }
     let cut = (g.users / 10).to_u64() * 30u64
-    if base > cut + 800u64 { base - cut } else { 800u64 }
+    let floor = ticket_gap(g) + 400u64
+    if base > cut + floor { base - cut } else { floor }
 }
 
 pub fn tick_tickets(mut g: Game) {
@@ -93,7 +96,7 @@ pub fn tick_tickets(mut g: Game) {
     chirp(mut g, SFX_BAD)
     g.commentary = 21u8
     g.time_ms += 1000u64
-    g.skill_ms = 0
+    g.skill_ms = ticket_gap(g)
     g.ticket_i += 1u64
     g.trust = add_stat(g.trust, 0 - 4)
     bump(mut g)
@@ -103,6 +106,11 @@ pub fn ticket_skill(mut g: Game, action: u8) {
     if action != ACT_A && action != ACT_B && action != ACT_SKILL { return }
     let refund = action == ACT_A
     let want = ticket_refund(g.ticket_i + g.seed)
+    if g.skill_ms < ticket_gap(g) && g.ticket_i > 0u64 {
+        chirp(mut g, SFX_BAD)
+        g.commentary = 36u8
+        return
+    }
     if refund == want {
         g.catch_n += 1u64
         chirp(mut g, SFX_TICK)
@@ -114,21 +122,24 @@ pub fn ticket_skill(mut g: Game, action: u8) {
     }
     g.ticket_i += 1u64
     g.skill_ms = 0
-    if g.catch_n >= ticket_need(g) && g.phase_ms >= ticket_hold(g) { after_flood(mut g) }
+    if g.catch_n >= ticket_need(g) { after_flood(mut g) }
 }
 
 pub fn feed_need(g: Game) -> u64 {
-    if g.cat == CAT_TUTORIAL { 8u64 } else if g.cat == CAT_HUNDRED { 16u64 } else { 12u64 }
+    if g.cat == CAT_TUTORIAL { 12u64 } else if g.cat == CAT_HUNDRED { 22u64 } else { 18u64 }
 }
 
-pub fn feed_hold(g: Game) -> u64 {
-    if g.cat == CAT_TUTORIAL { 12000u64 } else if g.cat == CAT_HUNDRED { 24000u64 } else { 21000u64 }
+pub fn feed_gap(g: Game) -> u64 {
+    if g.cat == CAT_TUTORIAL { 1200u64 } else { 1400u64 }
 }
+
+pub fn feed_hold(g: Game) -> u64 { (feed_need(g) - 1u64) * feed_gap(g) }
 
 pub fn feed_limit(g: Game) -> u64 {
-    let base = if g.cat == CAT_TUTORIAL { 3200u64 } else { 1800u64 }
+    let base = if g.cat == CAT_TUTORIAL { 3200u64 } else { 2200u64 }
     let cut = (g.hype / 12).to_u64() * 40u64
-    if base > cut + 700u64 { base - cut } else { 700u64 }
+    let floor = feed_gap(g) + 400u64
+    if base > cut + floor { base - cut } else { floor }
 }
 
 pub fn start_feed(mut g: Game) {
@@ -148,7 +159,7 @@ pub fn tick_feed(mut g: Game) {
     chirp(mut g, SFX_BAD)
     g.commentary = 37u8
     g.time_ms += 1200u64
-    g.skill_ms = 0
+    g.skill_ms = feed_gap(g)
     g.heat = add_stat(g.heat, 6)
     bump(mut g)
 }
@@ -156,10 +167,15 @@ pub fn tick_feed(mut g: Game) {
 pub fn feed_skill(mut g: Game, action: u8) {
     if action != ACT_A && action != ACT_SKILL && action != ACT_B { return }
     if g.feed_live == 0u64 { return }
+    if g.skill_ms < feed_gap(g) && g.catch_n > 0u64 {
+        chirp(mut g, SFX_BAD)
+        g.commentary = 37u8
+        return
+    }
     g.catch_n += 1u64
     g.skill_ms = 0
     chirp(mut g, SFX_TICK)
-    if g.catch_n >= feed_need(g) && g.phase_ms >= feed_hold(g) {
+    if g.catch_n >= feed_need(g) {
         g.feed_live = 0
         arrive_callout(mut g)
     } else {
@@ -168,17 +184,20 @@ pub fn feed_skill(mut g: Game, action: u8) {
 }
 
 pub fn status_need(g: Game) -> u64 {
-    if g.cat == CAT_TUTORIAL { 8u64 } else if g.cat == CAT_HUNDRED { 14u64 } else { 12u64 }
+    if g.cat == CAT_TUTORIAL { 12u64 } else if g.cat == CAT_HUNDRED { 22u64 } else { 18u64 }
 }
 
-pub fn status_hold(g: Game) -> u64 {
-    if g.cat == CAT_TUTORIAL { 12000u64 } else if g.cat == CAT_HUNDRED { 24000u64 } else { 21000u64 }
+pub fn light_gap(g: Game) -> u64 {
+    if g.cat == CAT_TUTORIAL { 1200u64 } else { 1400u64 }
 }
+
+pub fn status_hold(g: Game) -> u64 { (status_need(g) - 1u64) * light_gap(g) }
 
 pub fn light_limit(g: Game) -> u64 {
-    let base = if g.cat == CAT_TUTORIAL { 2800u64 } else { 1600u64 }
+    let base = if g.cat == CAT_TUTORIAL { 2800u64 } else { 2200u64 }
     let cut = ((100 - g.trust) / 10).to_u64() * 40u64
-    if base > cut + 600u64 { base - cut } else { 600u64 }
+    let floor = light_gap(g) + 400u64
+    if base > cut + floor { base - cut } else { floor }
 }
 
 pub fn start_status(mut g: Game) {
@@ -208,7 +227,7 @@ pub fn tick_lights(mut g: Game) {
     g.commentary = 38u8
     g.time_ms += 900u64
     g.trust = add_stat(g.trust, 0 - 5)
-    g.skill_ms = 0
+    g.skill_ms = light_gap(g)
     bump(mut g)
 }
 
@@ -225,11 +244,16 @@ pub fn light_skill(mut g: Game, action: u8) {
     let idx = picked - ACT_A
     let bit = 1u8 << idx
     if (g.lights & bit) != 0u8 { return }
+    if g.skill_ms < light_gap(g) && g.catch_n > 0u64 {
+        chirp(mut g, SFX_BAD)
+        g.commentary = 38u8
+        return
+    }
     g.lights = g.lights | bit
     g.catch_n += 1u64
     g.skill_ms = 0
     chirp(mut g, SFX_TICK)
-    if g.catch_n >= status_need(g) && g.phase_ms >= status_hold(g) {
+    if g.catch_n >= status_need(g) {
         add_flag(mut g, FLAG_STATUS)
         finish_or_continue_status(mut g)
     } else if g.lights == 15u8 {

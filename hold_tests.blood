@@ -12,6 +12,33 @@ fn sort_now(mut g: Game) {
     if ticket_refund(g.ticket_i + g.seed) { act(mut g, ACT_A) } else { act(mut g, ACT_B) }
 }
 
+fn sort_paced(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_FLOOD && guard < 80u64 {
+        tick(mut g, ticket_gap(g))
+        sort_now(mut g)
+        guard += 1u64
+    }
+}
+
+fn lights_paced(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_STATUS && guard < 80u64 {
+        tick(mut g, light_gap(g))
+        act(mut g, ACT_SKILL)
+        guard += 1u64
+    }
+}
+
+fn feed_paced(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_HEAT && guard < 80u64 {
+        tick(mut g, feed_gap(g))
+        act(mut g, ACT_SKILL)
+        guard += 1u64
+    }
+}
+
 test "hundred flood stays open until the hold" {
     let g = new_game(41, false, empty_save())
     reach_flood(mut g, CAT_HUNDRED)
@@ -22,9 +49,8 @@ test "hundred flood stays open until the hold" {
         n += 1u64
     }
     assert g.phase == PH_FLOOD
-    assert g.catch_n >= ticket_need(g)
-    tick(mut g, ticket_hold(g))
-    sort_now(mut g)
+    assert g.catch_n < ticket_need(g)
+    sort_paced(mut g)
     assert g.phase != PH_FLOOD
 }
 
@@ -37,24 +63,13 @@ test "any flood stays open until the hold" {
         n += 1u64
     }
     assert g.phase == PH_FLOOD
-    tick(mut g, ticket_hold(g))
-    sort_now(mut g)
+    sort_paced(mut g)
     assert g.phase == PH_BONUS
 }
 
 fn reach_status(mut g: Game) {
     reach_flood(mut g, CAT_HUNDRED)
-    let n = 0u64
-    while n < 20u64 {
-        sort_now(mut g)
-        n += 1u64
-    }
-    tick(mut g, ticket_hold(g))
-    n = 0u64
-    while g.phase == PH_FLOOD && n < 8u64 {
-        sort_now(mut g)
-        n += 1u64
-    }
+    sort_paced(mut g)
     act(mut g, ACT_A)
     act(mut g, ACT_A)
 }
@@ -69,30 +84,22 @@ test "hundred status stays open until the hold" {
         n += 1u64
     }
     assert g.phase == PH_STATUS
-    tick(mut g, status_hold(g))
-    act(mut g, ACT_SKILL)
+    lights_paced(mut g)
     assert g.phase == PH_HEAT
 }
 
 test "hundred feed stays open until the hold" {
     let g = new_game(44, false, empty_save())
     reach_status(mut g)
+    lights_paced(mut g)
+    assert g.phase == PH_HEAT
     let n = 0u64
     while n < 20u64 {
         act(mut g, ACT_SKILL)
         n += 1u64
     }
-    tick(mut g, status_hold(g))
-    act(mut g, ACT_SKILL)
     assert g.phase == PH_HEAT
-    n = 0u64
-    while n < 20u64 {
-        act(mut g, ACT_SKILL)
-        n += 1u64
-    }
-    assert g.phase == PH_HEAT
-    tick(mut g, feed_hold(g))
-    act(mut g, ACT_SKILL)
+    feed_paced(mut g)
     assert g.phase == PH_CALLOUT
 }
 
@@ -115,13 +122,13 @@ fn messy_hundred_close(mut g: Game) {
     act(mut g, ACT_D)
     let guard = 0u64
     while g.phase == PH_STATUS && guard < 220u64 {
-        tick(mut g, 400)
+        tick(mut g, light_gap(g) + 80u64)
         act(mut g, ACT_SKILL)
         guard += 1u64
     }
     guard = 0u64
     while g.phase == PH_HEAT && guard < 220u64 {
-        tick(mut g, 400)
+        tick(mut g, feed_gap(g) + 80u64)
         act(mut g, ACT_SKILL)
         guard += 1u64
     }

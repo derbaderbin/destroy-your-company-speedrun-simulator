@@ -1,0 +1,121 @@
+/// Fast clean play. Near-perfect still pauses; this one barely does.
+namespace speedrun
+
+fn fast_words(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_WORDS && guard < 24u64 {
+        tick(mut g, 40)
+        let need = word_need_g(g, g.word_i)
+        act(mut g, ACT_W0 + need.to_u8())
+        guard += 1u64
+    }
+}
+
+fn fast_slider(mut g: Game) {
+    act(mut g, ACT_A)
+    act(mut g, ACT_HOLD)
+    let guard = 0u64
+    while g.phase == PH_SLAM && guard < 400u64 {
+        tick(mut g, 16)
+        if g.slider >= slider_lo(g) && g.slider <= slider_hi(g) { act(mut g, ACT_RELEASE) }
+        guard += 1u64
+    }
+}
+
+fn fast_tickets(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_FLOOD && guard < 1200u64 {
+        tick(mut g, ticket_gap(g) + 20u64)
+        if ticket_refund(g.ticket_i + g.seed) { act(mut g, ACT_A) } else { act(mut g, ACT_B) }
+        guard += 1u64
+    }
+}
+
+fn fast_lights(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_STATUS && guard < 1200u64 {
+        tick(mut g, light_gap(g) + 20u64)
+        act(mut g, ACT_SKILL)
+        guard += 1u64
+    }
+}
+
+fn fast_feed(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_HEAT && guard < 1200u64 {
+        tick(mut g, feed_gap(g) + 20u64)
+        act(mut g, ACT_SKILL)
+        guard += 1u64
+    }
+}
+
+fn play_fast(mut g: Game, cat: u8) {
+    act(mut g, if cat == CAT_TUTORIAL { ACT_TUTORIAL } else if cat == CAT_HUNDRED { ACT_HUNDRED } else { ACT_ANY })
+    tick(mut g, 40)
+    act(mut g, ACT_A)
+    fast_words(mut g)
+    tick(mut g, 40)
+    act(mut g, ACT_A)
+    fast_slider(mut g)
+    fast_tickets(mut g)
+    tick(mut g, 40)
+    act(mut g, ACT_A)
+    tick(mut g, 40)
+    act(mut g, ACT_A)
+    fast_lights(mut g)
+    fast_feed(mut g)
+    tick(mut g, 40)
+    act(mut g, ACT_A)
+    if cat == CAT_HUNDRED {
+        tick(mut g, 40)
+        act(mut g, ACT_A)
+        tick(mut g, 40)
+        act(mut g, ACT_A)
+        let n = 0u64
+        while g.phase == PH_MASH && n < 40u64 {
+            tick(mut g, 100)
+            act(mut g, ACT_SKILL)
+            n += 1u64
+        }
+        tick(mut g, 40)
+        act(mut g, ACT_B)
+        tick(mut g, 40)
+        act(mut g, ACT_D)
+        fast_lights(mut g)
+        fast_feed(mut g)
+    } else {
+        tick(mut g, 40)
+        act(mut g, ACT_A)
+    }
+}
+
+test "measure fast any" {
+    let g = new_game(51, false, empty_save())
+    play_fast(mut g, CAT_ANY)
+    dbg(g.time_ms)
+    dbg(g.ending)
+    assert g.finished
+    assert g.time_ms >= 75000u64 && g.time_ms <= 100000u64
+    assert g.time_ms <= medal_gold(CAT_ANY)
+}
+
+test "measure fast tutorial" {
+    let g = new_game(52, false, empty_save())
+    play_fast(mut g, CAT_TUTORIAL)
+    dbg(g.time_ms)
+    assert g.finished
+    assert g.time_ms >= 40000u64 && g.time_ms <= 75000u64
+    assert g.time_ms <= medal_gold(CAT_TUTORIAL)
+}
+
+test "measure fast hundred" {
+    let g = new_game(53, false, empty_save())
+    play_fast(mut g, CAT_HUNDRED)
+    dbg(g.time_ms)
+    dbg(g.phase)
+    dbg(g.ending)
+    assert g.finished
+    assert g.ending == END_HUNDRED
+    assert g.time_ms >= 150000u64 && g.time_ms <= 300000u64
+    assert g.time_ms <= medal_gold(CAT_HUNDRED)
+}

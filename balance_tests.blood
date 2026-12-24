@@ -27,10 +27,8 @@ fn perfect_slider(mut g: Game) {
 fn perfect_tickets(mut g: Game) {
     let guard = 0u64
     while g.phase == PH_FLOOD && guard < 220u64 {
-        pace(mut g, 320)
-        if g.catch_n < ticket_need(g) || g.phase_ms >= ticket_hold(g) {
-            if ticket_refund(g.ticket_i + g.seed) { act(mut g, ACT_A) } else { act(mut g, ACT_B) }
-        }
+        pace(mut g, ticket_gap(g) + 40u64)
+        if ticket_refund(g.ticket_i + g.seed) { act(mut g, ACT_A) } else { act(mut g, ACT_B) }
         guard += 1u64
     }
 }
@@ -38,7 +36,7 @@ fn perfect_tickets(mut g: Game) {
 fn perfect_lights(mut g: Game) {
     let guard = 0u64
     while g.phase == PH_STATUS && guard < 220u64 {
-        pace(mut g, 260)
+        pace(mut g, light_gap(g) + 40u64)
         if g.lights != 15u8 { act(mut g, ACT_SKILL) }
         guard += 1u64
     }
@@ -47,8 +45,8 @@ fn perfect_lights(mut g: Game) {
 fn perfect_feed(mut g: Game) {
     let guard = 0u64
     while g.phase == PH_HEAT && guard < 220u64 {
-        pace(mut g, 240)
-        if g.catch_n < feed_need(g) || g.phase_ms >= feed_hold(g) { act(mut g, ACT_SKILL) }
+        pace(mut g, feed_gap(g) + 40u64)
+        act(mut g, ACT_SKILL)
         guard += 1u64
     }
 }
@@ -95,11 +93,12 @@ fn play_perfect(mut g: Game, cat: u8) {
 
 fn play_messy(mut g: Game, cat: u8) {
     act(mut g, if cat == CAT_TUTORIAL { ACT_TUTORIAL } else if cat == CAT_HUNDRED { ACT_HUNDRED } else { ACT_ANY })
-    pace(mut g, 1800)
+    let slow = if cat == CAT_HUNDRED { 900u64 } else { 1800u64 }
+    pace(mut g, slow)
     act(mut g, ACT_A)
     let guard = 0u64
     while g.phase == PH_WORDS && guard < 24u64 {
-        pace(mut g, 2100)
+        pace(mut g, if cat == CAT_HUNDRED { 1200u64 } else { 1900u64 })
         if guard % 2u64 == 1u64 { act(mut g, ACT_W0) }
         let need = word_need_g(g, g.word_i)
         act(mut g, ACT_W0 + need.to_u8())
@@ -115,7 +114,7 @@ fn play_messy(mut g: Game, cat: u8) {
     perfect_slider(mut g)
     guard = 0u64
     while g.phase == PH_FLOOD && guard < 220u64 {
-        pace(mut g, 2000)
+        pace(mut g, if cat == CAT_HUNDRED { 1500u64 } else { 1800u64 })
         if guard == 0u64 { act(mut g, ACT_A) }
         if ticket_refund(g.ticket_i + g.seed) { act(mut g, ACT_A) } else { act(mut g, ACT_B) }
         guard += 1u64
@@ -126,14 +125,14 @@ fn play_messy(mut g: Game, cat: u8) {
     act(mut g, ACT_B)
     guard = 0u64
     while g.phase == PH_STATUS && guard < 220u64 {
-        pace(mut g, 1900)
+        pace(mut g, if cat == CAT_HUNDRED { 1500u64 } else { 1700u64 })
         if guard % 3u64 == 0u64 { pace(mut g, light_limit(g) + 50u64) }
         act(mut g, ACT_SKILL)
         guard += 1u64
     }
     guard = 0u64
     while g.phase == PH_HEAT && guard < 220u64 {
-        pace(mut g, 1800)
+        pace(mut g, if cat == CAT_HUNDRED { 1500u64 } else { 1700u64 })
         if guard % 3u64 == 0u64 { pace(mut g, feed_limit(g) + 40u64) }
         act(mut g, ACT_SKILL)
         guard += 1u64
@@ -170,7 +169,7 @@ test "measure messy any" {
     play_messy(mut g, CAT_ANY)
     assert g.finished
     dbg(g.time_ms)
-    assert g.time_ms >= 120000u64 && g.time_ms <= 240000u64
+    assert g.time_ms >= 120000u64 && g.time_ms <= 250000u64
 }
 
 test "measure perfect tutorial" {
@@ -188,7 +187,7 @@ test "measure messy tutorial" {
     play_messy(mut g, CAT_TUTORIAL)
     dbg(g.time_ms)
     assert g.finished
-    assert g.time_ms >= 40000u64 && g.time_ms <= 180000u64
+    assert g.time_ms >= 40000u64 && g.time_ms <= 200000u64
 }
 
 test "measure messy hundred reaches the binder" {
@@ -216,7 +215,7 @@ test "skip route cannot gold quickly" {
     act(mut g, ACT_C)
     let n = 0u64
     while g.phase == PH_FLOOD && n < 800u64 {
-        tick(mut g, 20)
+        tick(mut g, ticket_gap(g))
         if ticket_refund(g.ticket_i + g.seed) { act(mut g, ACT_A) } else { act(mut g, ACT_B) }
         n += 1u64
     }
@@ -224,7 +223,7 @@ test "skip route cannot gold quickly" {
     act(mut g, ACT_A)
     n = 0u64
     while g.phase == PH_STATUS && n < 1200u64 {
-        tick(mut g, 20)
+        tick(mut g, light_gap(g))
         act(mut g, ACT_SKILL)
         n += 1u64
     }

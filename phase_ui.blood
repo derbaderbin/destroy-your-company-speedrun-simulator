@@ -61,7 +61,7 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
             button(mut fb, mut f, x, btn_y + 36, bw, bh + 8, "HOLD TO CUT", ACT_HOLD, COL_PINK, COL_DARK)
         }
         PH_FLOOD => {
-            let line = ticket_text(g.ticket_i + g.seed)
+            let line = if g.ticket_i > 0u64 && g.skill_ms < ticket_gap(g) { "NEXT TICKET. DO NOT MASH." } else { ticket_text(g.ticket_i + g.seed) }
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, line, 2, COL_DARK)
             let tall = if bh + 20 < lay.phase_h / 3 { lay.phase_h / 3 } else { bh + 20 }
             button(mut fb, mut f, x, btn_y, bw / 2 - 4, tall, "A  REFUND", ACT_A, COL_PINK, COL_DARK)
@@ -80,7 +80,8 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
             button(mut fb, mut f, x, btn_y + (bh + bgap) * 2, bw, bh, "C  RISKY SKIP", ACT_C, COL_GOLD, COL_DARK)
         }
         PH_STATUS => {
-            let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "PATCH THE FAILING LIGHTS", 2, COL_DARK)
+            let lights_line = if g.catch_n > 0u64 && g.skill_ms < light_gap(g) { "WAIT. THE NEXT LIGHT IS FAILING." } else { "PATCH THE FAILING LIGHTS" }
+            let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, lights_line, 2, COL_DARK)
             for i in 0..4u64 {
                 let bit = 1u8 << i.to_u8()
                 let on = (g.lights & bit) != 0u8
@@ -92,7 +93,7 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
             }
         }
         PH_HEAT => {
-            let line = feed_text(g.catch_n + g.seed)
+            let line = if g.catch_n > 0u64 && g.skill_ms < feed_gap(g) { "NEXT REPLY INCOMING. WAIT." } else { feed_text(g.catch_n + g.seed) }
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, line, 2, COL_DARK)
             let bat_h = if bh + 18 < 48 { 48 } else { bh + 18 }
             button(mut fb, mut f, x, btn_y, bw, bat_h, "BAT THE REPLY", ACT_SKILL, COL_PINK, COL_DARK)
