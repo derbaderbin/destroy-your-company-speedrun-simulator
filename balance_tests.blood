@@ -188,13 +188,14 @@ test "measure messy tutorial" {
     play_messy(mut g, CAT_TUTORIAL)
     dbg(g.time_ms)
     assert g.finished
+    assert g.time_ms >= 40000u64 && g.time_ms <= 180000u64
 }
 
-test "measure messy hundred" {
+test "measure messy hundred reaches the binder" {
     let g = new_game(37, false, empty_save())
     play_messy(mut g, CAT_HUNDRED)
     dbg(g.time_ms)
-    assert g.finished || g.time_ms > 1000u64
+    assert g.phase == PH_SCANDAL || g.finished
 }
 
 test "measure perfect hundred" {

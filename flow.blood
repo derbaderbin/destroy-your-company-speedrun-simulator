@@ -30,7 +30,7 @@ pub fn tick(mut g: Game, dt_ms: u64) {
     tick_rhythm(mut g)
     if g.cash <= 0 || g.trust <= 0 {
         if g.phase == PH_SPIRAL || g.phase == PH_CALLOUT {
-            finish(mut g, END_CALLOUT)
+            if g.cat != CAT_HUNDRED { finish(mut g, END_CALLOUT) }
         }
     }
 }
