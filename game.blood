@@ -1,0 +1,251 @@
+/// Destroy your company Speedrun Simulator — rules, timing, scoring.
+/// All names below are fictional. The real incident is only on the About screen.
+namespace speedrun
+
+/// Real-world gap: 2 hours, 2 minutes, 38 seconds.
+pub const REF_MS: u64 = 7358000
+pub const CAT_ANY: u8 = 0u8
+pub const CAT_HUNDRED: u8 = 1u8
+pub const CAT_TUTORIAL: u8 = 2u8
+
+pub const SCR_TITLE: u8 = 0u8
+pub const SCR_RUN: u8 = 1u8
+pub const SCR_RESULTS: u8 = 2u8
+pub const SCR_ABOUT: u8 = 3u8
+
+pub const PH_PITCH: u8 = 0u8
+pub const PH_WORDS: u8 = 1u8
+pub const PH_LAUNCH: u8 = 2u8
+pub const PH_PRICE: u8 = 3u8
+pub const PH_SLAM: u8 = 4u8
+pub const PH_FLOOD: u8 = 5u8
+pub const PH_BONUS: u8 = 6u8
+pub const PH_EVENT: u8 = 7u8
+pub const PH_HEAT: u8 = 8u8
+pub const PH_CALLOUT: u8 = 9u8
+pub const PH_SPIRAL: u8 = 10u8
+pub const PH_SCANDAL: u8 = 11u8
+pub const PH_STATUS: u8 = 12u8
+pub const PH_MASH: u8 = 13u8
+pub const PH_RHYTHM: u8 = 14u8
+
+pub const END_NONE: u8 = 0u8
+pub const END_CALLOUT: u8 = 1u8
+pub const END_RATIO: u8 = 2u8
+pub const END_CHARGEBACK: u8 = 3u8
+pub const END_DEMO: u8 = 4u8
+pub const END_STREAM: u8 = 5u8
+pub const END_DELETE: u8 = 6u8
+pub const END_HUNDRED: u8 = 7u8
+pub const END_STATUS: u8 = 8u8
+
+pub const FLAG_FAKE: u16 = 1u16
+pub const FLAG_UNDERCUT: u16 = 2u16
+pub const FLAG_BONUS: u16 = 4u16
+pub const FLAG_CALLOUT: u16 = 8u16
+pub const FLAG_DEMO: u16 = 16u16
+pub const FLAG_CHARGE: u16 = 32u16
+pub const FLAG_STREAM: u16 = 64u16
+pub const FLAG_DELETE: u16 = 128u16
+pub const FLAG_RATIO: u16 = 256u16
+pub const FLAG_STATUS: u16 = 512u16
+pub const FLAG_SKIP: u16 = 1024u16
+
+pub const ACT_ANY: u8 = 1u8
+pub const ACT_HUNDRED: u8 = 2u8
+pub const ACT_TUTORIAL: u8 = 3u8
+pub const ACT_ABOUT: u8 = 4u8
+pub const ACT_BACK: u8 = 5u8
+pub const ACT_MUTE: u8 = 6u8
+pub const ACT_RESET: u8 = 7u8
+pub const ACT_COPY: u8 = 8u8
+pub const ACT_AGAIN: u8 = 9u8
+pub const ACT_A: u8 = 10u8
+pub const ACT_B: u8 = 11u8
+pub const ACT_C: u8 = 12u8
+pub const ACT_D: u8 = 13u8
+pub const ACT_SKILL: u8 = 20u8
+pub const ACT_HOLD: u8 = 21u8
+pub const ACT_RELEASE: u8 = 22u8
+pub const ACT_W0: u8 = 30u8
+pub const ACT_W1: u8 = 31u8
+pub const ACT_W2: u8 = 32u8
+pub const ACT_W3: u8 = 33u8
+pub const ACT_W4: u8 = 34u8
+pub const ACT_W5: u8 = 35u8
+
+pub const SFX_NONE: u8 = 0u8
+pub const SFX_CLICK: u8 = 1u8
+pub const SFX_GOLD: u8 = 2u8
+pub const SFX_BAD: u8 = 3u8
+pub const SFX_SPLIT: u8 = 4u8
+pub const SFX_END: u8 = 5u8
+pub const SFX_TICK: u8 = 6u8
+
+pub const SPLIT_N: u64 = 8u64
+pub const GOLD_N: u64 = 24u64
+pub const WORD_N: u64 = 6u64
+pub const MASH_NEED: u64 = 18u64
+pub const CATCH_NEED: u64 = 5u64
+
+pub fn pb_of(s: Save, cat: u8) -> u64 {
+    match cat {
+        1u8 => s.pb_hundred
+        2u8 => s.pb_tutorial
+        _ => s.pb_any
+    }
+}
+
+priv fn set_pb(mut s: Save, cat: u8, ms: u64) -> Save {
+    match cat {
+        1u8 => s.pb_hundred = ms
+        2u8 => s.pb_tutorial = ms
+        _ => s.pb_any = ms
+    }
+    s
+}
+
+priv fn gold_index(cat: u8, split: u64) -> u64 {
+    cat.to_u64() * SPLIT_N + split
+}
+
+
+priv fn chirp(mut g: Game, sfx: u8) {
+    if !g.mute { g.last_sfx = sfx }
+}
+
+priv fn bump(mut g: Game) {
+    g.shake = 180
+    g.flash = 120
+}
+
+priv fn clamp_stat(v: i32) -> i32 {
+    if v < 0 { 0 } else if v > 100 { 100 } else { v }
+}
+
+priv fn add_stat(v: i32, d: i32) -> i32 { clamp_stat(v + d) }
+
+priv fn next_rng(mut g: Game) -> u64 {
+    g.rng = g.rng.wrapping_mul(6364136223846793005).wrapping_add(1)
+    g.rng
+}
+
+priv fn mark_split(mut g: Game) {
+    if g.split_i >= SPLIT_N { return }
+    g.splits[g.split_i] = g.time_ms
+    let gi = gold_index(g.cat, g.split_i)
+    let prev = g.save.gold[gi]
+    if prev == 0u64 || g.time_ms < prev {
+        g.save.gold[gi] = g.time_ms
+        chirp(mut g, SFX_GOLD)
+        g.commentary = 2u8
+    } else {
+        chirp(mut g, SFX_SPLIT)
+        g.commentary = 1u8
+    }
+    g.split_i += 1u64
+}
+
+priv fn has_flag(g: Game, bit: u16) -> bool { (g.flags & bit) != 0u16 }
+
+priv fn add_flag(mut g: Game, bit: u16) { g.flags = g.flags | bit }
+
+priv fn hundred_ready(g: Game) -> bool {
+    let need = FLAG_FAKE | FLAG_UNDERCUT | FLAG_BONUS | FLAG_CALLOUT | FLAG_DEMO | FLAG_CHARGE | FLAG_STATUS
+    (g.flags & need) == need
+}
+
+priv fn go_phase(mut g: Game, phase: u8) {
+    g.phase = phase
+    g.phase_ms = 0
+    g.skill_ms = 0
+    g.mash = 0
+    g.catch_n = 0
+    g.word_i = 0
+}
+
+priv fn finish(mut g: Game, ending: u8) {
+    g.ending = ending
+    g.finished = true
+    g.screen = SCR_RESULTS
+    if g.split_i < SPLIT_N {
+        while g.split_i < SPLIT_N {
+            g.splits[g.split_i] = g.time_ms
+            let gi = gold_index(g.cat, g.split_i)
+            let stamp = if g.time_ms == 0u64 { 1u64 } else { g.time_ms }
+            if g.save.gold[gi] == 0u64 || stamp < g.save.gold[gi] {
+                g.save.gold[gi] = stamp
+            }
+            g.split_i += 1u64
+        }
+    }
+    g.save.runs += 1u64
+    let pb = pb_of(g.save, g.cat)
+    let stamp = if g.time_ms == 0u64 { 1u64 } else { g.time_ms }
+    if pb == 0u64 || stamp < pb {
+        g.save = set_pb(mut g.save, g.cat, stamp)
+        g.new_pb = true
+        chirp(mut g, SFX_GOLD)
+    } else {
+        g.new_pb = false
+        chirp(mut g, SFX_END)
+    }
+    g.commentary = 8u8
+    bump(mut g)
+}
+
+pub fn start_run(mut g: Game, cat: u8) {
+    let save = g.save.clone()
+    let mute = g.mute
+    let reduced = g.reduced
+    let seed = g.seed.wrapping_add(g.save.runs + 1u64)
+    let resets = g.resets
+    g = new_game(seed, reduced, move save)
+    g.mute = mute
+    g.resets = resets
+    g.screen = SCR_RUN
+    g.cat = cat
+    g.phase = PH_PITCH
+    g.event_id = (next_rng(mut g) % 4u64).to_u8()
+    g.commentary = 3u8
+    chirp(mut g, SFX_CLICK)
+}
+
+pub fn reset_run(mut g: Game) {
+    if g.screen != SCR_RUN && g.screen != SCR_RESULTS { return }
+    let cat = g.cat
+    g.resets += 1u64
+    start_run(mut g, cat)
+    g.commentary = 4u8
+}
+
+
+pub fn word_need(i: u64) -> u64 {
+    match i {
+        0u64 => 2u64
+        1u64 => 0u64
+        2u64 => 5u64
+        3u64 => 1u64
+        _ => 3u64
+    }
+}
+
+pub fn next_word_label(g: Game) -> str {
+    word_at(word_need_g(g, g.word_i))
+}
+
+
+pub fn take_sfx(mut g: Game) -> u8 {
+    let s = g.last_sfx
+    g.last_sfx = SFX_NONE
+    s
+}
+
+pub fn beat_the_ref(g: Game) -> bool {
+    g.finished && g.time_ms < REF_MS
+}
+
+pub fn degrade(g: Game) -> u64 {
+    let lost = (100 - g.trust) + g.heat + (100 - g.cash) / 2
+    if lost < 0 { 0u64 } else { lost.to_u64() }
+}

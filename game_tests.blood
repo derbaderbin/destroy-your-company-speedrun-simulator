@@ -1,0 +1,326 @@
+namespace speedrun
+
+fn tap_words(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_WORDS && guard < 16u64 {
+        let need = word_need_g(g, g.word_i)
+        act(mut g, ACT_W0 + need.to_u8())
+        guard += 1u64
+    }
+}
+
+fn bat_feed(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_HEAT && guard < 1200u64 {
+        tick(mut g, feed_gap(g))
+        act(mut g, ACT_SKILL)
+        guard += 1u64
+    }
+}
+
+fn slam_until(mut g: Game, need: u64) {
+    let guard = 0u64
+    while g.phase == PH_FLOOD && guard < 800u64 {
+        tick(mut g, ticket_gap(g))
+        let want_refund = ticket_refund(g.ticket_i + g.seed)
+        if want_refund { act(mut g, ACT_A) } else { act(mut g, ACT_B) }
+        guard += 1u64
+        let _ = need
+    }
+}
+
+fn slam_window(g: Game) -> bool {
+    g.needle >= 78u64 && g.needle <= 122u64
+}
+
+fn clear_status(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_STATUS && guard < 1200u64 {
+        tick(mut g, light_gap(g))
+        act(mut g, ACT_SKILL)
+        guard += 1u64
+    }
+}
+
+fn play_tutorial(mut g: Game) {
+    tick(mut g, 40)
+    act(mut g, ACT_A)
+    tap_words(mut g)
+    act(mut g, ACT_A)
+    act(mut g, ACT_C)
+    slam_until(mut g, 3)
+    act(mut g, ACT_A)
+    act(mut g, ACT_A)
+    clear_status(mut g)
+    act(mut g, ACT_B)
+    bat_feed(mut g)
+    act(mut g, ACT_A)
+    act(mut g, ACT_A)
+}
+
+test "format_time pads minutes and millis" {
+    assert format_time(0) == "0:00.000"
+    assert format_time(61001) == "1:01.001"
+}
+
+test "real life reference is 2h 02m 38s" {
+    assert REF_MS == 7358000
+    assert format_hms(REF_MS) == "2h 02m 38s"
+    assert real_life_label() == "Real life: 2h 02m 38s"
+}
+
+test "timer starts with the run" {
+    let g = new_game(1, false, empty_save())
+    act(mut g, ACT_TUTORIAL)
+    assert g.screen == SCR_RUN
+    tick(mut g, 250)
+    assert g.time_ms == 250
+}
+
+test "tutorial classic route ends on public callout" {
+    let g = new_game(2, false, empty_save())
+    act(mut g, ACT_TUTORIAL)
+    play_tutorial(mut g)
+    assert g.screen == SCR_RESULTS
+    assert g.ending == END_CALLOUT
+    assert (g.flags & FLAG_FAKE) != 0u16
+    assert (g.flags & FLAG_UNDERCUT) != 0u16
+    assert (g.flags & FLAG_BONUS) != 0u16
+    assert (g.flags & FLAG_CALLOUT) != 0u16
+}
+
+test "ratio route is a distinct ending" {
+    let g = new_game(3, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_D)
+    act(mut g, ACT_A)
+    act(mut g, ACT_C)
+    slam_until(mut g, 5)
+    act(mut g, ACT_A)
+    act(mut g, ACT_A)
+    clear_status(mut g)
+    act(mut g, ACT_B)
+    bat_feed(mut g)
+    act(mut g, ACT_A)
+    act(mut g, ACT_B)
+    assert g.ending == END_RATIO
+}
+
+test "silent delete skips the spiral" {
+    let g = new_game(4, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_D)
+    act(mut g, ACT_A)
+    act(mut g, ACT_C)
+    slam_until(mut g, 5)
+    act(mut g, ACT_A)
+    act(mut g, ACT_A)
+    clear_status(mut g)
+    assert g.phase == PH_HEAT
+    act(mut g, ACT_C)
+    assert g.phase == PH_HEAT
+    tick(mut g, feed_hold(g))
+    act(mut g, ACT_C)
+    assert g.ending == END_DELETE
+}
+
+test "demo mash then unplug" {
+    let g = new_game(5, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_C)
+    assert g.phase == PH_MASH
+    for _ in 0..MASH_NEED {
+        tick(mut g, 100)
+        act(mut g, ACT_SKILL)
+    }
+    act(mut g, ACT_C)
+    slam_until(mut g, 5)
+    act(mut g, ACT_A)
+    act(mut g, ACT_A)
+    clear_status(mut g)
+    act(mut g, ACT_B)
+    bat_feed(mut g)
+    if g.phase == PH_STATUS { clear_status(mut g) }
+    act(mut g, ACT_A)
+    act(mut g, ACT_SKILL)
+    assert g.ending == END_DEMO
+}
+
+test "waitlist wastes time" {
+    let g = new_game(12, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_B)
+    assert g.phase == PH_PITCH
+    assert g.time_ms >= 5000
+}
+
+test "reset clears the timer and keeps category" {
+    let g = new_game(8, false, empty_save())
+    act(mut g, ACT_ANY)
+    tick(mut g, 500)
+    act(mut g, ACT_RESET)
+    assert g.screen == SCR_RUN
+    assert g.cat == CAT_ANY
+    assert g.time_ms == 0
+    assert g.phase == PH_PITCH
+}
+
+test "personal best only improves" {
+    let g = new_game(9, false, empty_save())
+    act(mut g, ACT_TUTORIAL)
+    play_tutorial(mut g)
+    let first = g.time_ms
+    assert g.new_pb
+    act(mut g, ACT_AGAIN)
+    tick(mut g, 5000)
+    play_tutorial(mut g)
+    assert !g.new_pb
+    assert pb_of(g.save, CAT_TUTORIAL) == first
+}
+
+test "first split delta is FIRST not a dash" {
+    assert format_delta(1200, 0) == "FIRST"
+    assert format_delta(1200, 1200) == "GOLD"
+}
+
+test "save round trip" {
+    let s = empty_save()
+    s.pb_any = 44000
+    s.mute = true
+    s.gold[2] = 1200
+    let parsed = parse_save(serialize_save(s))
+    assert parsed.pb_any == 44000
+    assert parsed.mute
+    assert parsed.gold[2] == 1200
+}
+
+test "result text names the real life clock" {
+    let g = new_game(11, false, empty_save())
+    act(mut g, ACT_TUTORIAL)
+    play_tutorial(mut g)
+    let t = result_text(g)
+    assert t.contains("Destroy your company Speedrun Simulator")
+    assert t.contains("Tutorial")
+    assert t.contains("Public Callout")
+    assert t.contains("Real life: 2h 02m 38s")
+}
+
+test "mute swallows sfx" {
+    let g = new_game(14, false, empty_save())
+    act(mut g, ACT_MUTE)
+    act(mut g, ACT_ANY)
+    assert take_sfx(mut g) == SFX_NONE
+}
+
+fn slide_into_gold(mut g: Game) {
+    act(mut g, ACT_A)
+    act(mut g, ACT_HOLD)
+    let guard = 0u64
+    while g.phase == PH_SLAM && guard < 400u64 {
+        tick(mut g, 20)
+        if g.slider >= slider_lo(g) && g.slider <= slider_hi(g) {
+            act(mut g, ACT_RELEASE)
+        }
+        guard += 1u64
+    }
+}
+
+fn play_rhythm(mut g: Game) {
+    let guard = 0u64
+    while g.phase == PH_RHYTHM && guard < 800u64 {
+        tick(mut g, 20)
+        if on_beat(g) { act(mut g, ACT_SKILL) }
+        guard += 1u64
+    }
+}
+
+test "founder stream uses a rhythm finish" {
+    let g = new_game(26, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_D)
+    act(mut g, ACT_A)
+    act(mut g, ACT_C)
+    slam_until(mut g, 5)
+    act(mut g, ACT_A)
+    act(mut g, ACT_A)
+    clear_status(mut g)
+    bat_feed(mut g)
+    act(mut g, ACT_A)
+    act(mut g, ACT_C)
+    assert g.phase == PH_RHYTHM
+    play_rhythm(mut g)
+    assert g.ending == END_STREAM
+}
+
+test "stuck reply costs time" {
+    let g = new_game(25, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_D)
+    act(mut g, ACT_A)
+    act(mut g, ACT_C)
+    slam_until(mut g, 5)
+    act(mut g, ACT_A)
+    act(mut g, ACT_A)
+    clear_status(mut g)
+    assert g.phase == PH_HEAT
+    let before = g.time_ms
+    tick(mut g, feed_limit(g) + 20u64)
+    assert g.time_ms >= before + feed_limit(g) + 1200u64
+}
+
+test "wrong ticket sort costs time" {
+    let g = new_game(24, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_D)
+    act(mut g, ACT_A)
+    act(mut g, ACT_C)
+    assert g.phase == PH_FLOOD
+    let want = ticket_refund(g.ticket_i + g.seed)
+    let before = g.time_ms
+    if want { act(mut g, ACT_B) } else { act(mut g, ACT_A) }
+    assert g.time_ms >= before + 800u64
+}
+
+test "price slider miss costs time" {
+    let g = new_game(22, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_D)
+    act(mut g, ACT_A)
+    act(mut g, ACT_A)
+    assert g.phase == PH_SLAM
+    act(mut g, ACT_HOLD)
+    tick(mut g, 80)
+    let before = g.time_ms
+    act(mut g, ACT_RELEASE)
+    assert g.phase == PH_SLAM
+    assert g.time_ms >= before + 1100u64
+}
+
+test "price slider release in gold undercuts" {
+    let g = new_game(23, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_D)
+    act(mut g, ACT_A)
+    slide_into_gold(mut g)
+    assert (g.flags & FLAG_UNDERCUT) != 0u16
+}
+
+test "late hype word costs time" {
+    let g = new_game(21, false, empty_save())
+    act(mut g, ACT_ANY)
+    act(mut g, ACT_A)
+    assert g.phase == PH_WORDS
+    let before = g.time_ms
+    tick(mut g, word_limit(g) + 20u64)
+    assert g.phase == PH_WORDS
+    assert g.time_ms >= before + word_limit(g) + 1400u64
+}
+
+test "company stats move on launch" {
+    let g = new_game(15, false, empty_save())
+    act(mut g, ACT_ANY)
+    let hype = g.hype
+    act(mut g, ACT_A)
+    tap_words(mut g)
+    assert g.hype > hype
+}

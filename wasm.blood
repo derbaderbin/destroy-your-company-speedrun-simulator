@@ -1,0 +1,221 @@
+/// Wasm host API. JS loads this module, blits the framebuffer, and forwards input.
+namespace speedrun
+
+pub struct App {
+    game: Game
+    frame: Frame
+    fb: Vec<u8>
+    save_text: str
+    result: str
+    sfx: Vec<i16>
+}
+
+fn make_fb(w: i32, h: i32) -> Vec<u8> {
+    Vec.zeroed_u8(w.to_u64() * h.to_u64() * 4u64)
+}
+
+@export("game_init")
+pub fn game_init(w: u32, h: u32, reduced: u32, seed: u32, dpr: u32) -> u64 {
+    let ww = clamp_dim(w, 320u32, 2560u32).to_i32()
+    let hh = clamp_dim(h, 480u32, 1920u32).to_i32()
+    let scale = if dpr < 1u32 { 1 } else if dpr > 3u32 { 3i32 } else { dpr.to_i32() }
+    let save = empty_save()
+    let save_text = serialize_save(save)
+    let app = App {
+        game: new_game(seed.to_u64(), reduced != 0u32, move save)
+        frame: empty_frame(ww, hh, scale)
+        fb: make_fb(ww, hh)
+        save_text: save_text
+        result: ""
+        sfx: []
+    }
+    paint(mut app.fb, mut app.frame, app.game)
+    std.hot.box_new<App>(move app)
+}
+
+priv fn clamp_dim(v: u32, lo: u32, hi: u32) -> u32 {
+    if v < lo { lo } else if v > hi { hi } else { v }
+}
+
+@export("game_load_save")
+pub fn game_load_save(handle: u64, data: [u8]) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    let text = std.text.from_utf8_slice(data) ?? ""
+    let save = parse_save(text)
+    app.game.mute = save.mute
+    app.save_text = serialize_save(save)
+    app.game.save = move save
+    paint(mut app.fb, mut app.frame, app.game)
+    1u32
+}
+
+@export("game_resize")
+pub fn game_resize(handle: u64, w: u32, h: u32, dpr: u32) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    let ww = clamp_dim(w, 320u32, 2560u32).to_i32()
+    let hh = clamp_dim(h, 480u32, 1920u32).to_i32()
+    let scale = if dpr < 1u32 { 1 } else if dpr > 3u32 { 3i32 } else { dpr.to_i32() }
+    app.frame = empty_frame(ww, hh, scale)
+    app.fb = make_fb(ww, hh)
+    paint(mut app.fb, mut app.frame, app.game)
+    1u32
+}
+
+@export("game_tick")
+pub fn game_tick(handle: u64, dt_ms: u32) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    tick(mut app.game, dt_ms.to_u64())
+    queue_sfx(mut app)
+    app.save_text = serialize_save(app.game.save)
+    paint(mut app.fb, mut app.frame, app.game)
+    app.game.screen.to_u32()
+}
+
+@export("game_act")
+pub fn game_act(handle: u64, action: u32) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    act(mut app.game, action.to_u8())
+    if app.game.copied {
+        app.result = result_text(app.game)
+        app.game.copied = false
+    }
+    app.save_text = serialize_save(app.game.save)
+    queue_sfx(mut app)
+    paint(mut app.fb, mut app.frame, app.game)
+    1u32
+}
+
+@export("game_pointer")
+pub fn game_pointer(handle: u64, kind: u32, x: i32, y: i32) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    if kind == 1u32 {
+        let a = hit(app.frame, x, y)
+        if a == ACT_HOLD || (app.game.phase == PH_SLAM && a == ACT_SKILL) {
+            act(mut app.game, ACT_HOLD)
+            queue_sfx(mut app)
+        }
+    }
+    if kind == 2u32 {
+        if app.game.hold { act(mut app.game, ACT_RELEASE) }
+        let a = hit(app.frame, x, y)
+        if a != 0u8 && a != ACT_HOLD {
+            act(mut app.game, a)
+            if app.game.copied {
+                app.result = result_text(app.game)
+                app.game.copied = false
+            }
+            app.save_text = serialize_save(app.game.save)
+            queue_sfx(mut app)
+        }
+    }
+    paint(mut app.fb, mut app.frame, app.game)
+    1u32
+}
+
+priv fn queue_sfx(mut app: App) {
+    let kind = take_sfx(mut app.game)
+    app.sfx.clear()
+    if kind == SFX_NONE { return }
+    let n = sfx_len(kind)
+    for i in 0..n { app.sfx.push(sfx_sample(kind, i)) }
+}
+
+@export("game_fb_ptr_copy")
+pub fn game_fb_copy(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    let n = if out.len() < app.fb.len() { out.len() } else { app.fb.len() }
+    for i in 0..n { out[i] = app.fb[i] }
+    n.to_u32()
+}
+
+@export("game_width")
+pub fn game_width(handle: u64) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    app.frame.w.to_u32()
+}
+
+@export("game_height")
+pub fn game_height(handle: u64) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    app.frame.h.to_u32()
+}
+
+@export("game_save_copy")
+pub fn game_save_copy(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    copy_str(app.save_text, mut out)
+}
+
+@export("game_result_copy")
+pub fn game_result_copy(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    copy_str(app.result, mut out)
+}
+
+@export("game_sfx_copy")
+pub fn game_sfx_copy(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    let samples = app.sfx.len()
+    let bytes = samples * 2u64
+    let n = if out.len() < bytes { out.len() / 2u64 } else { samples }
+    for i in 0..n {
+        let s = app.sfx[i]
+        let u = s.to_u16()
+        out[i * 2u64] = (u & 255u16).to_u8()
+        out[i * 2u64 + 1u64] = (u >> 8).to_u8()
+    }
+    app.sfx.clear()
+    (n * 2u64).to_u32()
+}
+
+priv fn copy_str(s: str, mut out: [u8]) -> u32 {
+    let n = if out.len() < s.len() { out.len() } else { s.len() }
+    for i in 0..n { out[i] = s.byte(i) }
+    n.to_u32()
+}
+
+@export("game_phase")
+pub fn game_phase(handle: u64) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    app.game.phase.to_u32()
+}
+
+@export("game_ending")
+pub fn game_ending(handle: u64) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    app.game.ending.to_u32()
+}
+
+@export("game_time")
+pub fn game_time(handle: u64) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    app.game.time_ms.to_u32()
+}
+
+@export("game_needle")
+pub fn game_needle(handle: u64) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    app.game.needle.to_u32()
+}
+
+@export("game_screen")
+pub fn game_screen(handle: u64) -> u32 {
+    let .Some(app) = std.hot.try_box_take<App>(handle) else { return 0u32 }
+    defer { let _ = std.hot.try_box_put<App>(handle, move app) }
+    app.game.screen.to_u32()
+}

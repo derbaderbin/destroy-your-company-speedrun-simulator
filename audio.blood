@@ -1,0 +1,46 @@
+/// Tiny square/noise voices. The host plays the PCM; Blood writes the samples.
+namespace speedrun
+
+pub fn sfx_len(kind: u8) -> u64 {
+    match kind {
+        1u8 => 900u64
+        2u8 => 2800u64
+        3u8 => 2200u64
+        4u8 => 1400u64
+        5u8 => 5200u64
+        6u8 => 400u64
+        _ => 0u64
+    }
+}
+
+pub fn sfx_sample(kind: u8, i: u64) -> i16 {
+    let n = sfx_len(kind)
+    if n == 0u64 || i >= n { return 0i16 }
+    let env = ((n - i) * 18000u64 / n).to_i32()
+    let t = i.to_i32()
+    match kind {
+        1u8 => square(t, 18, env / 2)
+        2u8 => square(t, 10, env)
+        3u8 => square(t, 28, env)
+        4u8 => square(t, 14, env)
+        5u8 => square(t, 22 + (t / 40), env)
+        6u8 => square(t, 8, env / 3)
+        _ => 0i16
+    }
+}
+
+priv fn square(t: i32, period: i32, amp: i32) -> i16 {
+    let p = if period < 2 { 2 } else { period }
+    let on = (t / p) % 2 == 0
+    let v = if on { amp } else { 0 - amp }
+    v.to_i16()
+}
+
+pub fn fill_sfx(kind: u8, mut out: [i16]) -> u64 {
+    let n = sfx_len(kind)
+    let m = if n < out.len() { n } else { out.len() }
+    for i in 0..m {
+        out[i] = sfx_sample(kind, i)
+    }
+    m
+}

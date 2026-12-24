@@ -1,0 +1,237 @@
+/// Distinct pixel illustrations for each collapse ending.
+namespace speedrun
+
+priv fn epx(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, h: i32, c: Color) {
+    rect_l(mut fb, f, x, y, w, h, c)
+}
+
+priv fn eface(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: i32, mood: u8) {
+    epx(mut fb, f, x, y, 10 * s, 10 * s, rgb(232u8, 196u8, 160u8))
+    epx(mut fb, f, x + 2 * s, y + 3 * s, 2 * s, 2 * s, COL_DARK)
+    epx(mut fb, f, x + 6 * s, y + 3 * s, 2 * s, 2 * s, COL_DARK)
+    if mood == 0u8 { epx(mut fb, f, x + 2 * s, y + 7 * s, 6 * s, s, COL_PINK) }
+    else if mood == 2u8 {
+        epx(mut fb, f, x + s, y + 2 * s, 3 * s, 2 * s, COL_DARK)
+        epx(mut fb, f, x + 6 * s, y + 2 * s, 3 * s, 2 * s, COL_DARK)
+        epx(mut fb, f, x + 3 * s, y + 7 * s, 4 * s, 2 * s, COL_PINK)
+    } else { epx(mut fb, f, x + 3 * s, y + 7 * s, 4 * s, s, COL_DARK) }
+}
+
+priv fn ebody(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, s: i32, shirt: Color) {
+    epx(mut fb, f, x, y, 10 * s, 10 * s, shirt)
+    epx(mut fb, f, x + 2 * s, y + 10 * s, 2 * s, 4 * s, COL_DARK)
+    epx(mut fb, f, x + 6 * s, y + 10 * s, 2 * s, 4 * s, COL_DARK)
+}
+
+priv fn ebubble(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, label: str, fill: Color) {
+    let need = text_w(label, 2) + 16
+    let bw = if w < need { need } else { w }
+    epx(mut fb, f, x, y, bw, text_h(2) + 10, fill)
+    draw_text(mut fb, mut f, x + 8, y + 5, label, 2, COL_DARK)
+}
+
+priv fn ending_scale(w: i32, h: i32) -> i32 {
+    let sh = h / 18
+    let sw = w / 32
+    let s = if sh < sw { sh } else { sw }
+    let capped = if s < 2 { 2 } else if s > 7 { 7 } else { s }
+    let fit = capped
+    while fit > 2 && 8 * fit + 24 * fit + 36 > h {
+        fit -= 1
+    }
+    fit
+}
+
+priv fn founder(mut fb: Vec<u8>, f: Frame, x: i32, floor: i32, s: i32, mood: u8, shirt: Color) {
+    eface(mut fb, f, x, floor - 24 * s, s, mood)
+    ebody(mut fb, f, x, floor - 14 * s, s, shirt)
+}
+
+priv fn crowd_row(mut fb: Vec<u8>, f: Frame, x: i32, y: i32, w: i32, s: i32, n: i32) {
+    let face = if s > 3 { 3 } else { 2 }
+    let span = if n > 1 { (w - 10 * face) / (n - 1) } else { 0 }
+    for i in 0..n {
+        eface(mut fb, f, x + i * span, y + (i % 2) * (3 * face), face, 2u8)
+    }
+}
+
+pub fn paint_ending_scene(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, g: Game) {
+    epx(mut fb, f, x, y, w, h, COL_PANEL)
+    rect_line(mut fb, f, x, y, w, h, COL_PINK)
+    let s = ending_scale(w, h)
+    let floor = y + h - 10
+    let wide = w > 700
+    epx(mut fb, f, x + 2, floor, w - 4, 8, rgb(28u8, 16u8, 18u8))
+    match g.ending {
+        END_CALLOUT => {
+            let banner_h = if 8 * s < text_h(2) + 8 { text_h(2) + 8 } else { 8 * s }
+            epx(mut fb, f, x + 8, y + 8, w - 16, banner_h, COL_PINK)
+            founder(mut fb, f, x + 16, floor, s, 1u8, rgb(40u8, 70u8, 90u8))
+            let quote_w = if wide { 22 * s } else { 16 * s }
+            let quote_x = x + w - 12 - quote_w
+            let bubble_y = y + 12 + banner_h
+            let bubble_h = text_h(2) + 10
+            let quote_top = bubble_y + bubble_h + 8
+            let quote_h = if floor - quote_top > 18 { floor - quote_top } else { 18 }
+            epx(mut fb, f, quote_x, quote_top, quote_w, quote_h, COL_GOLD)
+            epx(mut fb, f, quote_x + 3 * s, quote_top + 6 * s, quote_w - 6 * s, 3 * s, COL_DARK)
+            epx(mut fb, f, quote_x + 3 * s, quote_top + 12 * s, quote_w - 8 * s, 3 * s, COL_DARK)
+            ebubble(mut fb, mut f, x + 12, bubble_y, w - 24, "KINDLY DELETE THIS", COL_CREAM)
+            let crowd_n = if wide { 10i32 } else { 5i32 }
+            let face = if s > 3 { 3 } else { 2 }
+            let crowd_y = quote_top + 6
+            let crowd_x = x + 28 + 12 * s
+            let crowd_w = quote_x - crowd_x - 10
+            if crowd_y + 13 * face < floor && crowd_w > 40 {
+                crowd_row(mut fb, f, crowd_x, crowd_y, crowd_w, s, crowd_n)
+            }
+            if wide && crowd_y + 28 * face < floor && crowd_w > 40 {
+                crowd_row(mut fb, f, crowd_x + 8, crowd_y + 16 * face, crowd_w - 16, s, crowd_n - 2)
+            }
+            draw_text(mut fb, mut f, x + 16, y + 8 + (banner_h - text_h(2)) / 2, "PUBLIC REPLY", 2, COL_DARK)
+        }
+        END_RATIO => {
+            crowd_row(mut fb, f, x + 12, y + 10, w - 28, s, if wide { 12i32 } else { 8i32 })
+            if wide {
+                crowd_row(mut fb, f, x + 28, y + 28, w - 56, s, 9i32)
+            }
+            founder(mut fb, f, x + 16, floor, s, 2u8, rgb(40u8, 70u8, 90u8))
+            let label_x = x + 28 + 12 * s
+            let label_y = y + h / 2 - text_h(3) - 8
+            draw_text(mut fb, mut f, label_x, label_y, "RATIO'D", 3, COL_GOLD)
+            let bar_x = label_x
+            let bar_y = label_y + text_h(3) + 8
+            let bar_w = if x + w - 16 - bar_x > 40 { x + w - 16 - bar_x } else { 40 }
+            epx(mut fb, f, bar_x, bar_y, bar_w, 8, COL_PINK)
+            epx(mut fb, f, bar_x, bar_y + 14, bar_w * 2 / 3, 6, COL_GOLD)
+            let card_y = bar_y + 28
+            if card_y + 8 * s < floor {
+                let card_w = if wide { (x + w - 16 - bar_x) / 2 - 8 } else { w / 2 }
+                epx(mut fb, f, bar_x, card_y, card_w, 8 * s, COL_CARD)
+                epx(mut fb, f, bar_x + 8, card_y + 2 * s, card_w - 20, 2 * s, COL_PINK)
+                epx(mut fb, f, bar_x + 8, card_y + 5 * s, card_w / 2, 2 * s, COL_MUTED)
+                if wide {
+                    let card2_x = bar_x + card_w + 12
+                    epx(mut fb, f, card2_x, card_y + 2 * s, card_w, 8 * s, COL_DARK)
+                    epx(mut fb, f, card2_x + 8, card_y + 4 * s, card_w - 20, 2 * s, COL_GOLD)
+                    epx(mut fb, f, card2_x + 8, card_y + 7 * s, card_w / 2, 2 * s, COL_PINK)
+                }
+            }
+        }
+        END_CHARGEBACK => {
+            let founder_x = x + w - 16 - 12 * s
+            let want_w = if wide { 28 * s } else { 22 * s }
+            let room = founder_x - (x + 20 + 20 * s)
+            let card_w = if want_w < room { want_w } else if room > 12 * s { room } else { 12 * s }
+            let card_h = if wide { 16 * s } else { 14 * s }
+            draw_text(mut fb, mut f, x + 16, y + 12, "REFUNDED", 3, COL_CREAM)
+            let card_top = y + 16 + text_h(3)
+            epx(mut fb, f, x + 12, card_top, card_w, card_h, COL_GOLD)
+            epx(mut fb, f, x + 18, card_top + 6, card_w - 10 * s, 3 * s, COL_DARK)
+            epx(mut fb, f, x + 12 + 10 * s, card_top + card_h / 2, card_w, card_h, COL_PINK)
+            epx(mut fb, f, x + 18 + 10 * s, card_top + 6 + card_h / 2, card_w - 10 * s, 3 * s, COL_DARK)
+            epx(mut fb, f, x + 12 + 20 * s, card_top + card_h, card_w - 4 * s, card_h - 2 * s, COL_CREAM)
+            founder(mut fb, f, founder_x, floor, s, 1u8, COL_GOLD)
+            if wide {
+                let mid = x + 12 + card_w + 18 * s
+                let slip_w = 22 * s
+                epx(mut fb, f, mid, card_top + 2 * s, slip_w, 10 * s, COL_CARD)
+                epx(mut fb, f, mid + 6, card_top + 4 * s, slip_w - 16, 2 * s, COL_PINK)
+                epx(mut fb, f, mid + 6, card_top + 7 * s, slip_w / 2, 2 * s, COL_MUTED)
+                epx(mut fb, f, mid + 8 * s, card_top + 12 * s, slip_w, 10 * s, COL_CREAM)
+                epx(mut fb, f, mid + 8 * s + 6, card_top + 14 * s, slip_w - 16, 2 * s, COL_DARK)
+                epx(mut fb, f, mid + 8 * s + 6, card_top + 17 * s, slip_w / 2, 2 * s, COL_PINK)
+                let printer_x = founder_x - 18 * s
+                if printer_x > mid + slip_w + 8 {
+                    epx(mut fb, f, printer_x, floor - 16 * s, 14 * s, 12 * s, COL_CARD)
+                    epx(mut fb, f, printer_x + 2 * s, floor - 14 * s, 10 * s, 3 * s, COL_DARK)
+                    epx(mut fb, f, printer_x + 3 * s, floor - 20 * s, 8 * s, 5 * s, COL_CREAM)
+                    epx(mut fb, f, printer_x + 4 * s, floor - 19 * s, 6 * s, s, COL_PINK)
+                }
+            }
+        }
+        END_DEMO => {
+            let label_w = text_w("UNPLUGGED", 3)
+            let mon_cap = w - 40 - label_w
+            let mon_want_w = if wide { w / 3 } else if w / 3 > 28 * s { w / 3 } else { 28 * s }
+            let mon_w = if mon_want_w < mon_cap { mon_want_w } else if mon_cap > 16 * s { mon_cap } else { 16 * s }
+            let mon_room = floor - 24 * s - (y + 16)
+            let mon_want = if 20 * s < h / 2 { 20 * s } else { h / 2 }
+            let mon_h = if mon_want < mon_room { mon_want } else { mon_room }
+            epx(mut fb, f, x + 12, y + 12, mon_w, mon_h, COL_DARK)
+            epx(mut fb, f, x + 18, y + 18, mon_w - 12, mon_h - 12, COL_CARD)
+            epx(mut fb, f, x + 24, y + 24, mon_w / 3, 4 * s, COL_MUTED)
+            let cable_x = x + w - 16 - 6 * s
+            let bar_x = x + 20 + mon_w
+            let bar_w = if cable_x - 12 > bar_x { cable_x - 12 - bar_x } else { 8 * s }
+            epx(mut fb, f, bar_x, y + h / 2 + 8, bar_w, 5 * s, COL_GOLD)
+            let cable_h = if 22 * s < floor - (y + 14) { 22 * s } else { floor - (y + 14) }
+            epx(mut fb, f, cable_x, floor - cable_h, 6 * s, cable_h, COL_PINK)
+            founder(mut fb, f, x + 16, floor, s, 2u8, rgb(40u8, 70u8, 90u8))
+            draw_text(mut fb, mut f, x + w - 16 - label_w, y + 14, "UNPLUGGED", 3, COL_INK)
+        }
+        END_STREAM => {
+            epx(mut fb, f, x + 10, y + 10, w - 20, h - 24, COL_DARK)
+            epx(mut fb, f, x + 16, y + 16, 12 * s, 6 * s, COL_PINK)
+            draw_text(mut fb, mut f, x + 20, y + 16 + (6 * s - text_h(2)) / 2, "LIVE", 2, COL_CREAM)
+            draw_text(mut fb, mut f, x + w - 16 - text_w("CLIPPED", 2), y + 18, "CLIPPED", 2, COL_PINK)
+            draw_text(mut fb, mut f, x + 18, y + 18 + 6 * s + 6, "MELTDOWN", 3, COL_GOLD)
+            let chat_w = if wide { w / 4 } else { w / 5 }
+            let chat_y = y + 18 + 6 * s + text_h(3) + 10
+            epx(mut fb, f, x + 18, chat_y, chat_w, 8 * s, COL_CARD)
+            epx(mut fb, f, x + 24, chat_y + 2 * s, chat_w - 16, 2 * s, COL_MUTED)
+            epx(mut fb, f, x + 24, chat_y + 5 * s, chat_w / 2, 2 * s, COL_GOLD)
+            epx(mut fb, f, x + w - 18 - chat_w, chat_y + 4 * s, chat_w, 8 * s, COL_CARD)
+            epx(mut fb, f, x + w - 12 - chat_w, chat_y + 6 * s, chat_w - 16, 2 * s, COL_LIME)
+            epx(mut fb, f, x + w - 12 - chat_w, chat_y + 9 * s, chat_w / 2, 2 * s, COL_PINK)
+            let want = h / 28
+            let grown = if wide && want > s { want } else { s }
+            let fs = grown
+            while fs > s && 24 * fs + 28 > h {
+                fs -= 1
+            }
+            founder(mut fb, f, x + w / 2 - 5 * fs, floor - 4, fs, 2u8, rgb(40u8, 70u8, 90u8))
+            epx(mut fb, f, x + 22, floor - 4, w - 44, 4, COL_CARD)
+        }
+        END_DELETE => {
+            let post_w = if wide { w / 2 } else { w / 2 + 8 }
+            epx(mut fb, f, x + 12, y + 14, post_w, 18 * s, COL_CARD)
+            epx(mut fb, f, x + 20, y + 22, post_w - 20, 3 * s, COL_MUTED)
+            epx(mut fb, f, x + 20, y + 30, post_w / 2, 3 * s, COL_MUTED)
+            epx(mut fb, f, x + 20, y + 38, post_w / 3, 3 * s, COL_MUTED)
+            epx(mut fb, f, x + w - 16 - 14 * s, y + 18, 14 * s, 14 * s, COL_PINK)
+            epx(mut fb, f, x + w - 18 - 10 * s, floor - 16 * s, 10 * s, 7 * s, COL_CREAM)
+            founder(mut fb, f, x + 16, floor, s, 1u8, rgb(40u8, 70u8, 90u8))
+            draw_text(mut fb, mut f, x + 28 + 12 * s, floor - 18 * s, "POST GONE", 3, COL_PINK)
+        }
+        END_HUNDRED => {
+            let bw = (w - 48) / 4
+            let room = floor - 24 * s - (y + 22)
+            let bh = if 18 * s < room { 18 * s } else { room }
+            epx(mut fb, f, x + 12, y + 14, bw, bh, COL_DARK)
+            epx(mut fb, f, x + 16 + bw, y + 18, bw, bh - 2 * s, COL_CARD)
+            epx(mut fb, f, x + 20 + bw * 2, y + 22, bw, bh - 4 * s, COL_PINK)
+            epx(mut fb, f, x + 24 + bw * 3, y + 16, bw, bh - s, COL_GOLD)
+            epx(mut fb, f, x + 16, y + 20, bw / 2, 3 * s, COL_GOLD)
+            epx(mut fb, f, x + 20 + bw, y + 24, bw / 2, 3 * s, COL_GOLD)
+            epx(mut fb, f, x + 24 + bw * 2, y + 28, bw / 2, 3 * s, COL_GOLD)
+            epx(mut fb, f, x + 28 + bw * 3, y + 22, bw / 2, 3 * s, COL_DARK)
+            founder(mut fb, f, x + 16, floor, s, 2u8, COL_PINK)
+            draw_text(mut fb, mut f, x + 28 + 12 * s, floor - 22 * s, "BINDER FULL", 3, COL_GOLD)
+        }
+        END_STATUS => {
+            for i in 0..4 {
+                let c = if i == 3 { rgb(72u8, 28u8, 36u8) } else { COL_PINK }
+                epx(mut fb, f, x + 12 + i.to_i32() * ((w - 32) / 4), y + 14, (w - 44) / 4, 10 * s, c)
+            }
+            let panel_y = y + 20 + 10 * s
+            epx(mut fb, f, x + 12, panel_y, w - 24, 10 * s, COL_DARK)
+            epx(mut fb, f, x + 18, panel_y + 4 * s, w / 3, 3 * s, COL_MUTED)
+            founder(mut fb, f, x + w - 16 - 12 * s, floor, s, 1u8, rgb(40u8, 70u8, 90u8))
+            draw_text(mut fb, mut f, x + 18, panel_y + 10 * s + 8, "ALL DOWN", 3, COL_GOLD)
+        }
+        _ => {
+            epx(mut fb, f, x + 16, y + 20, w - 32, h - 40, COL_CARD)
+        }
+    }
+}

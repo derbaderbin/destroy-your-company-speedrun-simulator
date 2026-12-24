@@ -1,0 +1,40 @@
+/// Personal bests, gold splits, mute. Host stores the text blob.
+namespace speedrun
+
+pub fn serialize_save(s: Save) -> str {
+    let out = "v2\n"
+    std.text.push_u64(mut out, s.pb_any)
+    out.push("\n")
+    std.text.push_u64(mut out, s.pb_hundred)
+    out.push("\n")
+    std.text.push_u64(mut out, s.pb_tutorial)
+    out.push("\n")
+    std.text.push_u64(mut out, s.runs)
+    out.push("\n")
+    if s.mute { out.push("1\n") } else { out.push("0\n") }
+    for i in 0..GOLD_N {
+        std.text.push_u64(mut out, s.gold[i])
+        out.push("\n")
+    }
+    out
+}
+
+priv fn parse_line_u64(line: str) -> u64 {
+    std.num.parse_u64(line.trim()) ?? 0u64
+}
+
+pub fn parse_save(text: str) -> Save {
+    let s = empty_save()
+    let lines = text.lines()
+    if lines.len() < 6u64 { return s }
+    s.pb_any = parse_line_u64(lines[1])
+    s.pb_hundred = parse_line_u64(lines[2])
+    s.pb_tutorial = parse_line_u64(lines[3])
+    s.runs = parse_line_u64(lines[4])
+    s.mute = parse_line_u64(lines[5]) == 1u64
+    for i in 0..GOLD_N {
+        let idx = 6u64 + i
+        if idx < lines.len() { s.gold[i] = parse_line_u64(lines[idx]) }
+    }
+    s
+}

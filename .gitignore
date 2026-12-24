@@ -1,0 +1,6 @@
+.blood/
+.blood-store/
+*.wasm.map
+/tmp/
+/dist/
+.DS_Store

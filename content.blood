@@ -1,0 +1,194 @@
+/// Player-facing names and jokes. All companies and people here are fictional.
+namespace speedrun
+
+pub fn cat_name(cat: u8) -> str {
+    match cat {
+        1u8 => "100%"
+        2u8 => "Tutorial"
+        _ => "Any%"
+    }
+}
+
+pub fn ending_name(e: u8) -> str {
+    match e {
+        1u8 => "Public Callout"
+        2u8 => "Ratio Spiral"
+        3u8 => "Chargeback Winter"
+        4u8 => "Demo Unplugged"
+        5u8 => "Founder Stream Meltdown"
+        6u8 => "Silent Delete"
+        7u8 => "100% Collapse"
+        8u8 => "Status Page Funeral"
+        _ => "No ending"
+    }
+}
+
+pub fn ending_blurb(e: u8) -> str {
+    match e {
+        1u8 => "The lab replied in public. You froze. The feed did the rest."
+        2u8 => "You argued in the replies. The ratio became the product."
+        3u8 => "The bonus cleared. Then every card did too, backwards."
+        4u8 => "The demo was a wrapper. Someone unplugged the wrapper."
+        5u8 => "You went live to clarify. The VOD is the collapse."
+        6u8 => "You deleted the post. The screenshots had already shipped."
+        7u8 => "Every scandal, one run. The binder is full. The office is not."
+        8u8 => "The status page stayed green until it didn't. Then it stayed gone."
+        _ => "The company is still technically a company."
+    }
+}
+
+pub fn split_name(i: u64) -> str {
+    match i {
+        0u64 => "Pitch"
+        1u64 => "Launch"
+        2u64 => "Price"
+        3u64 => "Flood"
+        4u64 => "Bonus"
+        5u64 => "Heat"
+        6u64 => "Callout"
+        _ => "Collapse"
+    }
+}
+
+pub fn phase_name(p: u8) -> str {
+    match p {
+        PH_PITCH => "PITCH DECK"
+        PH_WORDS => "HYPE WORDS"
+        PH_LAUNCH => "LAUNCH POST"
+        PH_PRICE => "PRICE WAR"
+        PH_SLAM => "PRICE SLIDER"
+        PH_FLOOD => "TICKET QUEUE"
+        PH_BONUS => "TOP-UP THEATRE"
+        PH_EVENT => "INCOMING"
+        PH_HEAT => "REPLY RAID"
+        PH_CALLOUT => "PUBLIC CALLOUT"
+        PH_SPIRAL => "DAMAGE CONTROL"
+        PH_SCANDAL => "SCANDAL BINDER"
+        PH_STATUS => "STATUS LIGHTS"
+        PH_MASH => "FAKE DEMO"
+        PH_RHYTHM => "FOUNDER STREAM"
+        _ => "RUN"
+    }
+}
+
+pub fn word_at(i: u64) -> str {
+    match i {
+        0u64 => "LIVE"
+        1u64 => "PREPAID"
+        2u64 => "FRONTIER"
+        3u64 => "UNLIMITED"
+        4u64 => "INVITE"
+        _ => "KEY"
+    }
+}
+
+pub fn ticket_text(i: u64) -> str {
+    match i % 6u64 {
+        0u64 => "WHERE IS THE GPU"
+        1u64 => "LOVE THE LANDING PAGE"
+        2u64 => "REFUND THE PREPAID KEY"
+        3u64 => "SHIPPED A HAOKU??"
+        4u64 => "WAITLIST ME TWICE"
+        _ => "YOUR DEMO SAID HELLO"
+    }
+}
+
+pub fn ticket_refund(i: u64) -> bool {
+    let k = i % 6u64
+    k == 0u64 || k == 2u64 || k == 3u64
+}
+
+pub fn feed_text(i: u64) -> str {
+    match i % 5u64 {
+        0u64 => "SOURCE???"
+        1u64 => "RATIO HIM"
+        2u64 => "THIS IS A WRAPPER"
+        3u64 => "POST THE INVOICE"
+        _ => "LAB JUST QUOTE TWEETED"
+    }
+}
+
+pub fn event_title(id: u8) -> str {
+    match id {
+        1u8 => "INVESTOR PING"
+        2u8 => "INTERN LEAK"
+        3u8 => "PODCAST INVITE"
+        _ => "JOURNALIST DM"
+    }
+}
+
+pub fn event_body(id: u8) -> str {
+    match id {
+        1u8 => "An investor wants a hockey stick by Friday. The stick is a drawing."
+        2u8 => "An intern posted the architecture. It is three prompts in a trench coat."
+        3u8 => "A podcast wants the founder in 12 minutes. The founder is hiding in the rack."
+        _ => "A journalist asks if Ada-Prime is actually on the key. Smile."
+    }
+}
+
+pub fn commentary_line(g: Game) -> str {
+    match g.commentary {
+        1u8 => "Split. Not gold. The timer does not care about your feelings."
+        2u8 => "GOLD SPLIT. Clip that."
+        3u8 => "Timer started. Nobody is ready. Especially legal."
+        4u8 => "Reset. The run is dead. Long live the run."
+        5u8 => "Demo skip: mash like the GPUs are real."
+        6u8 => "Launch is up. Chat is already asking for the waitlist."
+        7u8 => "Mentions refreshing. This is the scary part of the route."
+        8u8 => "GG. The company is a speedrun category now."
+        9u8 => "The lab replied in public. Pace is a personality now."
+        10u8 => "100% wants every scandal. Collect the rest."
+        11u8 => "Mash failed. The demo froze on a loading spinner."
+        12u8 => "Waitlist route. Very responsible. Terrible for Any%."
+        13u8 => "Demo held. Nobody asked what model it was."
+        14u8 => "Hold the slider. Release inside the gold band."
+        15u8 => "Matched the lab. Safe. Slow. Investors yawned."
+        16u8 => "Undercut landed. Procurement just felt a breeze."
+        17u8 => "Released outside the band. The price is a personality now."
+        18u8 => "No bonus. Growth team has entered the chat, sadly."
+        19u8 => "Bat the replies before they stick. Waiting is not a strategy."
+        20u8 => "No bonus, no chargebacks. Pick a real scandal."
+        21u8 => "The flood won. Support is a smoking crater."
+        22u8 => "Status page held on a technicality. Barely."
+        23u8 => "Risky skip. You posted before the deck compiled."
+        24u8 => "Tap the hype words in the order the deck wants. Fast."
+        25u8 => "Users arrived. So did the tickets."
+        26u8 => "Something is happening in the mentions. Of course it is."
+        27u8 => "Keep the failing lights up. Reality is optional."
+        28u8 => "Wrong word. The deck is judging you."
+        29u8 => "Instant undercut typo. The price is now a personality."
+        30u8 => "You ignored the flood. The users noticed."
+        31u8 => "The skip failed. The journalist already had the draft."
+        32u8 => "Skip landed. You will regret the time you saved later. Or not."
+        33u8 => "Pick how the company dies. This is the route split."
+        34u8 => "Chargebacks queued. Finance has left the building."
+        35u8 => "Too slow. The hype cooled while you posed."
+        36u8 => "Refund left. Happy customers right. Do not mix those up."
+        37u8 => "A reply stuck. The ratio noticed."
+        38u8 => "A light died. The status page wrote fanfic."
+        39u8 => "Hit the beat. The founder stream is already clipping."
+        _ => "Pick a route. The collapse will not schedule itself."
+    }
+}
+
+pub fn result_text(g: Game) -> str {
+    let out = "Destroy your company Speedrun Simulator\n"
+    out.push("Category: ${cat_name(g.cat)}\n")
+    out.push("Time: ${format_time(g.time_ms)}\n")
+    out.push("Ending: ${ending_name(g.ending)}\n")
+    out.push("${medal_name(g)}\n")
+    if g.new_pb { out.push("Personal best!\n") }
+    out.push("Splits:\n")
+    for i in 0..SPLIT_N {
+        out.push("  ${split_name(i)}  ${format_time(g.splits[i])}\n")
+    }
+    let pb = pb_of(g.save, g.cat)
+    if pb > 0u64 { out.push("PB: ${format_time(pb)}\n") }
+    out.push("${real_life_label()}\n")
+    out.push("You already beat real life. The medals are the real race.\n")
+    out.push("Parody. All in-game names are fictional.\n")
+    out
+}
+
+
+

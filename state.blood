@@ -1,0 +1,123 @@
+/// Save data and the live run.
+namespace speedrun
+
+pub struct Save {
+    pb_any: u64
+    pb_hundred: u64
+    pb_tutorial: u64
+    gold: [u64; 24]
+    mute: bool
+    runs: u64
+}
+
+pub struct Game {
+    screen: u8
+    cat: u8
+    phase: u8
+    ending: u8
+    flags: u16
+    time_ms: u64
+    phase_ms: u64
+    skill_ms: u64
+    cash: i32
+    hype: i32
+    trust: i32
+    users: i32
+    heat: i32
+    mash: u64
+    catch_n: u64
+    word_i: u64
+    needle: u64
+    event_id: u8
+    splits: [u64; 8]
+    split_i: u64
+    actions: u64
+    resets: u64
+    finished: bool
+    new_pb: bool
+    mute: bool
+    reduced: bool
+    commentary: u8
+    save: Save
+    seed: u64
+    rng: u64
+    last_sfx: u8
+    copied: bool
+    shake: u64
+    flash: u64
+    armed: bool
+    binder_demo: bool
+    word_ord: [u64; 6]
+    hold: bool
+    slider: i32
+    ticket_i: u64
+    feed_live: u64
+    lights: u8
+    beat_i: u64
+    wave: u8
+    gold_base: [u64; 24]
+}
+
+pub fn empty_save() -> Save {
+    Save {
+        pb_any: 0
+        pb_hundred: 0
+        pb_tutorial: 0
+        gold: [0u64; 24]
+        mute: false
+        runs: 0
+    }
+}
+
+pub fn new_game(seed: u64, reduced: bool, move save: Save) -> Game {
+    let gold_base = save.gold
+    Game {
+        screen: SCR_TITLE
+        cat: CAT_ANY
+        phase: PH_PITCH
+        ending: END_NONE
+        flags: 0u16
+        time_ms: 0
+        phase_ms: 0
+        skill_ms: 0
+        cash: 80
+        hype: 20
+        trust: 70
+        users: 12
+        heat: 4
+        mash: 0
+        catch_n: 0
+        word_i: 0
+        needle: 0
+        event_id: 0u8
+        splits: [0u64; 8]
+        split_i: 0
+        actions: 0
+        resets: 0
+        finished: false
+        new_pb: false
+        mute: save.mute
+        reduced: reduced
+        commentary: 0u8
+        save: move save
+        seed: seed
+        rng: seed | 1u64
+        last_sfx: SFX_NONE
+        copied: false
+        shake: 0
+        flash: 0
+        armed: true
+        binder_demo: false
+        word_ord: [2u64, 0u64, 5u64, 1u64, 3u64, 4u64]
+        hold: false
+        slider: 0
+        ticket_i: 0
+        feed_live: 0
+        lights: 0u8
+        beat_i: 0
+        wave: 0u8
+        gold_base
+    }
+}
+
+

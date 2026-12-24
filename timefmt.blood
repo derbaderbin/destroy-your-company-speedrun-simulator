@@ -1,0 +1,95 @@
+/// Clock, deltas, medals and the fictional world record.
+namespace speedrun
+
+pub fn format_time(ms: u64) -> str {
+    let total_s = ms / 1000u64
+    let m = total_s / 60u64
+    let s = total_s % 60u64
+    let milli = ms % 1000u64
+    let out = ""
+    std.text.push_u64(mut out, m)
+    out.push(":")
+    if s < 10u64 { out.push("0") }
+    std.text.push_u64(mut out, s)
+    out.push(".")
+    if milli < 100u64 { out.push("0") }
+    if milli < 10u64 { out.push("0") }
+    std.text.push_u64(mut out, milli)
+    out
+}
+
+pub fn format_hms(ms: u64) -> str {
+    let total_s = ms / 1000u64
+    let h = total_s / 3600u64
+    let m = (total_s / 60u64) % 60u64
+    let s = total_s % 60u64
+    let out = ""
+    std.text.push_u64(mut out, h)
+    out.push("h ")
+    if m < 10u64 { out.push("0") }
+    std.text.push_u64(mut out, m)
+    out.push("m ")
+    if s < 10u64 { out.push("0") }
+    std.text.push_u64(mut out, s)
+    out.push("s")
+    out
+}
+
+pub fn real_life_label() -> str {
+    "Real life: 2h 02m 38s"
+}
+
+pub fn format_delta(now: u64, gold: u64) -> str {
+    if gold == 0u64 { return "FIRST" }
+    if now == gold { return "GOLD" }
+    if now < gold {
+        let d = gold - now
+        let out = "-"
+        out.push(format_time(d))
+        return out
+    }
+    let d = now - gold
+    let out = "+"
+    out.push(format_time(d))
+    out
+}
+
+pub fn medal_gold(cat: u8) -> u64 {
+    match cat {
+        1u8 => 170000u64
+        2u8 => 54000u64
+        _ => 88000u64
+    }
+}
+
+pub fn medal_silver(cat: u8) -> u64 {
+    match cat {
+        1u8 => 220000u64
+        2u8 => 80000u64
+        _ => 120000u64
+    }
+}
+
+pub fn medal_bronze(cat: u8) -> u64 {
+    match cat {
+        1u8 => 280000u64
+        2u8 => 110000u64
+        _ => 160000u64
+    }
+}
+
+pub fn medal_name(g: Game) -> str {
+    if !g.finished { return "" }
+    if g.time_ms <= medal_gold(g.cat) { return "GOLD MEDAL" }
+    if g.time_ms <= medal_silver(g.cat) { return "SILVER MEDAL" }
+    if g.time_ms <= medal_bronze(g.cat) { return "BRONZE MEDAL" }
+    "NO MEDAL"
+}
+
+pub fn wr_time(cat: u8) -> u64 {
+    match cat {
+        1u8 => 162000u64
+        2u8 => 50000u64
+        _ => 83000u64
+    }
+}
