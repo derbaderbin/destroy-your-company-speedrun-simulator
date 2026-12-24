@@ -136,7 +136,7 @@ pub fn commentary_line(g: Game) -> str {
         6u8 => "Launch is up. Chat is already asking for the waitlist."
         7u8 => "Mentions refreshing. This is the scary part of the route."
         8u8 => "GG. The company is a speedrun category now."
-        9u8 => "The lab replied in public. Pace just became a personality."
+        9u8 => "The lab replied in public. Pace is a personality now."
         10u8 => "100% wants every scandal. Collect the rest."
         11u8 => "Mash failed. The demo froze on a loading spinner."
         12u8 => "Waitlist route. Very responsible. Terrible for Any%."

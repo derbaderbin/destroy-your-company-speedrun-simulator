@@ -6,18 +6,27 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
     let y = lay.phase_y
     let bw = lay.phase_w
     let head = text_h(2) + 8
-    let body_h = if lay.phase_h < 180 { row(2) * 2 } else { row(2) * 3 }
+    let body_h = if lay.phase_h < 140 { row(2) } else if lay.phase_h < 200 { row(2) * 2 } else { row(2) * 3 }
     card(mut fb, mut f, x, y, bw, head + body_h + 6, phase_name(g.phase))
     let body_y = y + head + 4
-    let btn_y = y + head + body_h + 10
+    let btn_y = y + head + body_h + 8
     let bh = btn_h(lay)
+    let bgap = if lay.phase_h < 160 { 3 } else { 4 }
     match g.phase {
         PH_PITCH => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "THE DECK SAYS ADA-PRIME IS READY. THE GPUS DISAGREE.", 2, COL_DARK)
-            button(mut fb, mut f, x, btn_y, bw, bh, "A  BUILD THE HYPE DECK", ACT_A, COL_PINK, COL_DARK)
-            button(mut fb, mut f, x, btn_y + bh + 4, bw, bh, "B  HONEST WAITLIST", ACT_B, COL_CARD, COL_INK)
-            button(mut fb, mut f, x, btn_y + (bh + 4) * 2, bw, bh, "C  FAKE LIVE DEMO", ACT_C, COL_GOLD, COL_DARK)
-            button(mut fb, mut f, x, btn_y + (bh + 4) * 3, bw, bh, "D  SKIP THE DECK", ACT_D, COL_LIME, COL_DARK)
+            if portrait(f) && lay.phase_h < 170 {
+                let hw = bw / 2 - 4
+                button(mut fb, mut f, x, btn_y, hw, bh, "A  HYPE DECK", ACT_A, COL_PINK, COL_DARK)
+                button(mut fb, mut f, x + bw / 2 + 4, btn_y, hw, bh, "B  WAITLIST", ACT_B, COL_CARD, COL_INK)
+                button(mut fb, mut f, x, btn_y + bh + bgap, hw, bh, "C  FAKE DEMO", ACT_C, COL_GOLD, COL_DARK)
+                button(mut fb, mut f, x + bw / 2 + 4, btn_y + bh + bgap, hw, bh, "D  SKIP DECK", ACT_D, COL_LIME, COL_DARK)
+            } else {
+                button(mut fb, mut f, x, btn_y, bw, bh, "A  BUILD THE HYPE DECK", ACT_A, COL_PINK, COL_DARK)
+                button(mut fb, mut f, x, btn_y + bh + bgap, bw, bh, "B  HONEST WAITLIST", ACT_B, COL_CARD, COL_INK)
+                button(mut fb, mut f, x, btn_y + (bh + bgap) * 2, bw, bh, "C  FAKE LIVE DEMO", ACT_C, COL_GOLD, COL_DARK)
+                button(mut fb, mut f, x, btn_y + (bh + bgap) * 3, bw, bh, "D  SKIP THE DECK", ACT_D, COL_LIME, COL_DARK)
+            }
         }
         PH_WORDS => {
             let left = if g.skill_ms >= word_limit(g) { 0u64 } else { word_limit(g) - g.skill_ms }
@@ -27,7 +36,7 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
                 let col = i % 3u64
                 let row_i = i / 3u64
                 let bx = x + col.to_i32() * (bw / 3)
-                let by = btn_y + row_i.to_i32() * (bh + 6)
+                let by = btn_y + row_i.to_i32() * (bh + bgap + 2)
                 button(mut fb, mut f, bx, by, bw / 3 - 6, bh, word_at(i), ACT_W0 + i.to_u8(), COL_CARD, COL_INK)
             }
         }
@@ -43,8 +52,8 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
         PH_PRICE => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "UNDERCUT, MATCH, OR SLAM.", 2, COL_DARK)
             button(mut fb, mut f, x, btn_y, bw, bh, "A  SLAM MINIGAME", ACT_A, COL_GOLD, COL_DARK)
-            button(mut fb, mut f, x, btn_y + bh + 4, bw, bh, "B  MATCH THE LAB", ACT_B, COL_CARD, COL_INK)
-            button(mut fb, mut f, x, btn_y + (bh + 4) * 2, bw, bh, "C  RISKY INSTANT CUT", ACT_C, COL_PINK, COL_DARK)
+            button(mut fb, mut f, x, btn_y + bh + bgap, bw, bh, "B  MATCH THE LAB", ACT_B, COL_CARD, COL_INK)
+            button(mut fb, mut f, x, btn_y + (bh + bgap) * 2, bw, bh, "C  RISKY INSTANT CUT", ACT_C, COL_PINK, COL_DARK)
         }
         PH_SLAM => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "HOLD TO CUT. RELEASE IN GOLD.", 2, COL_DARK)
@@ -60,14 +69,14 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
         PH_BONUS => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "BONUSES ARE A ROUTE AND A TRAP", 2, COL_DARK)
             button(mut fb, mut f, x, btn_y, bw, bh, "A  45% PACK BONUS", ACT_A, COL_GOLD, COL_DARK)
-            button(mut fb, mut f, x, btn_y + bh + 4, bw, bh, "B  20% CUSTOM TOP-UP", ACT_B, COL_LIME, COL_DARK)
-            button(mut fb, mut f, x, btn_y + (bh + 4) * 2, bw, bh, "C  NO BONUS", ACT_C, COL_CARD, COL_INK)
+            button(mut fb, mut f, x, btn_y + bh + bgap, bw, bh, "B  20% CUSTOM TOP-UP", ACT_B, COL_LIME, COL_DARK)
+            button(mut fb, mut f, x, btn_y + (bh + bgap) * 2, bw, bh, "C  NO BONUS", ACT_C, COL_CARD, COL_INK)
         }
         PH_EVENT => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, event_body(g.event_id), 2, COL_DARK)
-            button(mut fb, mut f, x, btn_y + 8, bw, bh, "A  SPIN IT", ACT_A, COL_PINK, COL_DARK)
-            button(mut fb, mut f, x, btn_y + 8 + bh + 4, bw, bh, "B  TELL THE TRUTH", ACT_B, COL_CARD, COL_INK)
-            button(mut fb, mut f, x, btn_y + 8 + (bh + 4) * 2, bw, bh, "C  RISKY SKIP", ACT_C, COL_GOLD, COL_DARK)
+            button(mut fb, mut f, x, btn_y, bw, bh, "A  SPIN IT", ACT_A, COL_PINK, COL_DARK)
+            button(mut fb, mut f, x, btn_y + bh + bgap, bw, bh, "B  TELL THE TRUTH", ACT_B, COL_CARD, COL_INK)
+            button(mut fb, mut f, x, btn_y + (bh + bgap) * 2, bw, bh, "C  RISKY SKIP", ACT_C, COL_GOLD, COL_DARK)
         }
         PH_STATUS => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "PATCH THE FAILING LIGHTS", 2, COL_DARK)
@@ -77,16 +86,16 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
                 let label = if on { "OK" } else { "DOWN" }
                 let col = if on { COL_LIME } else { COL_PINK }
                 let bx = x + (i.to_i32() % 2) * (bw / 2)
-                let by = btn_y + (i.to_i32() / 2) * (bh + 8)
+                let by = btn_y + (i.to_i32() / 2) * (bh + bgap + 2)
                 button(mut fb, mut f, bx, by, bw / 2 - 6, bh, label, ACT_A + i.to_u8(), col, COL_DARK)
             }
         }
         PH_HEAT => {
             let line = feed_text(g.catch_n + g.seed)
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, line, 2, COL_DARK)
-            button(mut fb, mut f, x, btn_y, bw, bh + 8, "BAT THE REPLY", ACT_SKILL, COL_PINK, COL_DARK)
-            button(mut fb, mut f, x, btn_y + bh + 14, bw, bh, "C  DELETE THE POST", ACT_C, COL_CARD, COL_INK)
-            button(mut fb, mut f, x, btn_y + (bh + 14) * 2, bw, bh, "D  RISKY LEAK SKIP", ACT_D, COL_GOLD, COL_DARK)
+            button(mut fb, mut f, x, btn_y, bw, bh + 6, "BAT THE REPLY", ACT_SKILL, COL_PINK, COL_DARK)
+            button(mut fb, mut f, x, btn_y + bh + 6 + bgap, bw, bh, "C  DELETE THE POST", ACT_C, COL_CARD, COL_INK)
+            button(mut fb, mut f, x, btn_y + (bh + 6 + bgap) * 2, bw, bh, "D  RISKY LEAK SKIP", ACT_D, COL_GOLD, COL_DARK)
         }
         PH_CALLOUT => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "SOREN PELL: KINDLY DELETE THIS AND DO NOT CLAIM ACCESS YOU MAY NOT HAVE.", 2, COL_DARK)
@@ -94,12 +103,23 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
         }
         PH_SPIRAL => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "PICK HOW IT DIES", 2, COL_DARK)
-            button(mut fb, mut f, x, btn_y, bw, bh, "A  FREEZE / COLLAPSE", ACT_A, COL_PINK, COL_DARK)
-            button(mut fb, mut f, x, btn_y + bh + 4, bw, bh, "B  ARGUE IN REPLIES", ACT_B, COL_CARD, COL_INK)
-            button(mut fb, mut f, x, btn_y + (bh + 4) * 2, bw, bh, "C  FOUNDER STREAM", ACT_C, COL_GOLD, COL_DARK)
-            button(mut fb, mut f, x, btn_y + (bh + 4) * 3, bw, bh, "D  HONOR THE BONUS", ACT_D, COL_LIME, COL_DARK)
-            if (g.flags & FLAG_DEMO) != 0u16 {
-                button(mut fb, mut f, x, btn_y + (bh + 4) * 4, bw, bh, "UNPLUG THE DEMO", ACT_SKILL, COL_CARD, COL_PINK)
+            if portrait(f) && lay.phase_h < 170 {
+                let hw = bw / 2 - 4
+                button(mut fb, mut f, x, btn_y, hw, bh, "A  FREEZE", ACT_A, COL_PINK, COL_DARK)
+                button(mut fb, mut f, x + bw / 2 + 4, btn_y, hw, bh, "B  ARGUE", ACT_B, COL_CARD, COL_INK)
+                button(mut fb, mut f, x, btn_y + bh + bgap, hw, bh, "C  STREAM", ACT_C, COL_GOLD, COL_DARK)
+                button(mut fb, mut f, x + bw / 2 + 4, btn_y + bh + bgap, hw, bh, "D  BONUS", ACT_D, COL_LIME, COL_DARK)
+                if (g.flags & FLAG_DEMO) != 0u16 {
+                    button(mut fb, mut f, x, btn_y + (bh + bgap) * 2, bw, bh, "UNPLUG THE DEMO", ACT_SKILL, COL_CARD, COL_PINK)
+                }
+            } else {
+                button(mut fb, mut f, x, btn_y, bw, bh, "A  FREEZE / COLLAPSE", ACT_A, COL_PINK, COL_DARK)
+                button(mut fb, mut f, x, btn_y + bh + bgap, bw, bh, "B  ARGUE IN REPLIES", ACT_B, COL_CARD, COL_INK)
+                button(mut fb, mut f, x, btn_y + (bh + bgap) * 2, bw, bh, "C  FOUNDER STREAM", ACT_C, COL_GOLD, COL_DARK)
+                button(mut fb, mut f, x, btn_y + (bh + bgap) * 3, bw, bh, "D  HONOR THE BONUS", ACT_D, COL_LIME, COL_DARK)
+                if (g.flags & FLAG_DEMO) != 0u16 {
+                    button(mut fb, mut f, x, btn_y + (bh + bgap) * 4, bw, bh, "UNPLUG THE DEMO", ACT_SKILL, COL_CARD, COL_PINK)
+                }
             }
         }
         PH_RHYTHM => {
@@ -109,17 +129,25 @@ pub fn paint_phase(mut fb: Vec<u8>, mut f: Frame, g: Game, lay: RunLay) {
         }
         PH_SCANDAL => {
             let _ = draw_text_wrap(mut fb, mut f, x + 8, body_y, bw - 16, "COLLECT EVERY SCANDAL", 2, COL_DARK)
-            button(mut fb, mut f, x, btn_y, bw, bh, "A  RUN THE DEMO", ACT_A, COL_GOLD, COL_DARK)
-            button(mut fb, mut f, x, btn_y + bh + 4, bw, bh, "B  QUEUE CHARGEBACKS", ACT_B, COL_LIME, COL_DARK)
-            button(mut fb, mut f, x, btn_y + (bh + 4) * 2, bw, bh, "C  BREAK STATUS PAGE", ACT_C, COL_PINK, COL_DARK)
-            button(mut fb, mut f, x, btn_y + (bh + 4) * 3, bw, bh, "D  CLOSE THE BINDER", ACT_D, COL_CARD, COL_INK)
+            if portrait(f) && lay.phase_h < 170 {
+                let hw = bw / 2 - 4
+                button(mut fb, mut f, x, btn_y, hw, bh, "A  DEMO", ACT_A, COL_GOLD, COL_DARK)
+                button(mut fb, mut f, x + bw / 2 + 4, btn_y, hw, bh, "B  REFUNDS", ACT_B, COL_LIME, COL_DARK)
+                button(mut fb, mut f, x, btn_y + bh + bgap, hw, bh, "C  STATUS", ACT_C, COL_PINK, COL_DARK)
+                button(mut fb, mut f, x + bw / 2 + 4, btn_y + bh + bgap, hw, bh, "D  BINDER", ACT_D, COL_CARD, COL_INK)
+            } else {
+                button(mut fb, mut f, x, btn_y, bw, bh, "A  RUN THE DEMO", ACT_A, COL_GOLD, COL_DARK)
+                button(mut fb, mut f, x, btn_y + bh + bgap, bw, bh, "B  QUEUE CHARGEBACKS", ACT_B, COL_LIME, COL_DARK)
+                button(mut fb, mut f, x, btn_y + (bh + bgap) * 2, bw, bh, "C  BREAK STATUS PAGE", ACT_C, COL_PINK, COL_DARK)
+                button(mut fb, mut f, x, btn_y + (bh + bgap) * 3, bw, bh, "D  CLOSE THE BINDER", ACT_D, COL_CARD, COL_INK)
+            }
         }
         _ => ()
     }
 }
 
 priv fn btn_h(lay: RunLay) -> i32 {
-    if lay.phase_h < 200 { 22 } else if lay.phase_h < 240 { 28 } else { 32 }
+    if lay.phase_h < 160 { 20 } else if lay.phase_h < 200 { 22 } else if lay.phase_h < 240 { 28 } else { 32 }
 }
 
 priv fn card(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, h: i32, title: str) {

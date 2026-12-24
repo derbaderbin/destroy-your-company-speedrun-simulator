@@ -154,6 +154,7 @@
     if (k === "m" || k === "M") { act(6); ev.preventDefault(); return; }
     if (k === "r" || k === "R") { act(7); ev.preventDefault(); return; }
     if (k === "Escape") { act(5); ev.preventDefault(); return; }
+    if (k === " " || k === "Enter") ev.preventDefault();
     if (screen === 0) {
       if (k === "1" || k === "Enter") act(3);
       else if (k === "2") act(1);
@@ -210,7 +211,10 @@
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", function (ev) {
       if (!exp) return;
-      if (ev.key === " " || ev.key === "Enter") act(22);
+      if (ev.key === " " || ev.key === "Enter") {
+        ev.preventDefault();
+        act(22);
+      }
     });
     window.addEventListener("resize", function () {
       const s = bootSize();

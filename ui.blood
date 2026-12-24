@@ -36,7 +36,7 @@ priv fn paint_title(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     draw_text(mut fb, mut f, pad, y, "HELIKEY  PARODY RUN", 2, COL_MUTED)
     let office_y = y + row(2)
     if portrait(f) {
-        let office_h = if h >= 760 { 168 } else { 148 }
+        let office_h = if h >= 760 { 188 } else { 160 }
         paint_office(mut fb, mut f, pad, office_y, w - pad * 2, office_h, g)
         let btn_y = office_y + office_h + gap() + 4
         let bw = w - pad * 2
@@ -93,12 +93,13 @@ priv fn paint_run(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     paint_office(mut fb, mut f, lay.office_x, lay.office_y, lay.office_w, lay.office_h, g)
     paint_splits_run(mut fb, mut f, g, lay)
     paint_phase(mut fb, mut f, g, lay)
-    let comment_w = if portrait(f) { lw(f) - lay.pad * 2 - 108 } else { lw(f) - lay.pad * 2 }
-    rect_l(mut fb, f, lay.pad, lay.comment_y, comment_w, 54, COL_PANEL)
+    let comment_w = lw(f) - lay.pad * 2
+    let comment_h = if portrait(f) { 64 } else { 48 }
+    rect_l(mut fb, f, lay.pad, lay.comment_y, comment_w, comment_h, COL_PANEL)
     let _ = draw_text_wrap(mut fb, mut f, lay.pad + 8, lay.comment_y + 4, comment_w - 16, commentary_line(g), 2, COL_INK)
-    let reset_x = if portrait(f) { lw(f) - lay.pad - 100 } else { lay.pad }
-    let reset_y = if portrait(f) { lay.comment_y + 8 } else { lay.reset_y }
-    button(mut fb, mut f, reset_x, reset_y, 100, 28, "RESET", ACT_RESET, COL_CARD, COL_PINK)
+    let reset_x = if portrait(f) { lay.pad } else { lay.pad }
+    let reset_w = if portrait(f) { comment_w } else { 100 }
+    button(mut fb, mut f, reset_x, lay.reset_y, reset_w, 28, "RESET", ACT_RESET, COL_CARD, COL_PINK)
 }
 
 priv fn paint_meters(mut fb: Vec<u8>, mut f: Frame, x: i32, y: i32, w: i32, row_h: i32, g: Game) {
@@ -200,16 +201,20 @@ priv fn paint_results(mut fb: Vec<u8>, mut f: Frame, g: Game) {
     }
     let y = y + row(2)
     let y = draw_text_wrap(mut fb, mut f, pad, y, w - pad * 2, ending_blurb(g.ending), 2, COL_INK)
-    let scene_h = if portrait(f) { 92 } else { 100 }
-    paint_ending_scene(mut fb, mut f, pad, y, w - pad * 2, scene_h, g)
-    let split_y = y + scene_h + 8
-    paint_results_splits(mut fb, mut f, g, pad, split_y)
     let bw = w - pad * 2
     let btn_block = 32 * 3 + 8 * 2
     let copy_y = h - 12 - btn_block
     let foot = copy_y - gap() - row(2) - text_h(2)
+    let step = if portrait(f) { 18 } else { 20 }
+    let split_h = row(2) + SPLIT_N.to_i32() * step
+    let min_scene = if portrait(f) { 108 } else { 120 }
+    let room = foot - y - split_h - 18
+    let scene_h = if room < min_scene { min_scene } else if room > 188 { 188 } else { room }
+    paint_ending_scene(mut fb, mut f, pad, y, w - pad * 2, scene_h, g)
+    let split_y = y + scene_h + 8
+    paint_results_splits(mut fb, mut f, g, pad, split_y)
     draw_text(mut fb, mut f, pad, foot, real_life_label(), 2, COL_GOLD)
-    draw_text(mut fb, mut f, pad, foot + row(2), "YOU ALREADY BEAT REAL LIFE", 2, COL_MUTED)
+    draw_text(mut fb, mut f, pad, foot + row(2), "YOU ALREADY BEAT REAL LIFE", 2, COL_INK)
     button(mut fb, mut f, pad, copy_y, bw, 32, "COPY RESULT", ACT_COPY, COL_GOLD, COL_DARK)
     button(mut fb, mut f, pad, copy_y + 40, bw, 32, "RUN AGAIN", ACT_AGAIN, COL_LIME, COL_DARK)
     button(mut fb, mut f, pad, copy_y + 80, bw / 2 - 4, 32, "TITLE", ACT_BACK, COL_CARD, COL_INK)
@@ -217,7 +222,7 @@ priv fn paint_results(mut fb: Vec<u8>, mut f: Frame, g: Game) {
 }
 
 priv fn paint_results_splits(mut fb: Vec<u8>, mut f: Frame, g: Game, x: i32, y: i32) {
-    draw_text(mut fb, mut f, x, y, "SPLITS", 2, COL_MUTED)
+    draw_text(mut fb, mut f, x, y, "SPLITS", 2, COL_INK)
     let step = if portrait(f) { 18 } else { 20 }
     for i in 0..SPLIT_N {
         paint_split_full(mut fb, mut f, g, x, y + row(2) + i.to_i32() * step, i)

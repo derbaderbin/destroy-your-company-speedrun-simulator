@@ -39,14 +39,14 @@ pub fn run_lay(f: Frame) -> RunLay {
     let meter_y = header_y + row(2) + text_h(3) + gap() + row(2)
     let meter_row = text_h(2) + 4
     let reset_y = h - 34
-    let comment_y = if portrait(f) { h - 70 } else { reset_y - gap() - 48 }
+    let comment_y = if portrait(f) { reset_y - gap() - 64 } else { reset_y - gap() - 48 }
     if portrait(f) {
         let office_y = meter_y + meter_row * 2 + 4
         let want = h * 35 / 100
         let office_h = if want < 160 { 160 } else { want }
         let split_y = office_y + office_h + 4
         let split_n = 2
-        let phase_y = split_y + row(2) * 2 + 4
+        let phase_y = split_y + row(2) + text_h(2) + 4
         let phase_h = comment_y - gap() - phase_y
         RunLay {
             pad

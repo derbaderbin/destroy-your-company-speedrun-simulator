@@ -41,6 +41,11 @@ fn about_game() -> Game {
     g
 }
 
+fn skip_words(mut g: Game) {
+    act(mut g, ACT_D)
+    act(mut g, ACT_A)
+}
+
 fn check_all_screens(w: i32, h: i32) {
     assert_clear(title_game(), w, h)
     assert_clear(about_game(), w, h)
@@ -54,6 +59,29 @@ fn check_all_screens(w: i32, h: i32) {
     let demo = run_game()
     act(mut demo, ACT_C)
     assert_clear(demo, w, h)
+    let route = run_game()
+    skip_words(mut route)
+    assert_clear(route, w, h)
+    act(mut route, ACT_A)
+    assert_clear(route, w, h)
+    act(mut route, ACT_C)
+    assert_clear(route, w, h)
+    act(mut route, ACT_A)
+    assert_clear(route, w, h)
+    act(mut route, ACT_A)
+    assert_clear(route, w, h)
+    let call = run_game()
+    skip_words(mut call)
+    act(mut call, ACT_C)
+    slam_until(mut call, 5)
+    act(mut call, ACT_A)
+    act(mut call, ACT_A)
+    clear_status(mut call)
+    bat_feed(mut call)
+    call.commentary = 9u8
+    assert_clear(call, w, h)
+    act(mut call, ACT_A)
+    assert_clear(call, w, h)
     assert_clear(results_game(), w, h)
 }
 
